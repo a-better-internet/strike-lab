@@ -127,7 +127,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - A take is a **timed log of gestures and control changes** plus a snapshot of the object. The audio engine
   stamps the log with exact sample positions. The take is then rendered from the log [P].
 - Recording starts clean: sound already ringing when recording starts is not in the take, and the UI says so [P].
-- The tail runs by default until 60 dB below peak, at most 30 s. The trim handles override that start and end, with a 5 ms fade [P].
+- The tail runs by default until 60 dB below peak, at most 30 s. With a trimmed start, the peak is that of what remains. The trim handles override that start and end, with a 5 ms fade [P].
 - The object cannot be redrawn while recording; starters, Draw, Undo, model, shape detail and presets are switched off, but size still works. Material, morph and other sound controls are logged. Takes are not kept after a reload; presets are [P].
 - Each gesture logs its noise seed and its exact sample position. One shared routine turns gesture points into
   per-mode gains for live playing, export and variations [P].
@@ -137,7 +137,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
     Scrape noise is redrawn from the seed.
   - A point pushed off the object or into a hole moves to the nearest solid point.
   - Damping and control changes replay unchanged.
-  - One Amount slider: 25% gives the defaults below, 100% the maximum, 0 repeats the take. Force may go past the softest and
+  - One Amount slider: 25% gives the defaults below, 100% the maximum, 0 repeats the take exactly, scrape noise included. Force may go past the softest and
     hardest hits you can play by hand, so that soft clicks vary evenly.
   - Default jitter (maximum): position 4% (20%) of the longest side, force 2 dB (9 dB), global detune 15 cents (100), per-mode detune 2 cents (15), each plus or minus.
 - Rendering a pack shows progress and can be cancelled. Packs hold 1 to 50 files; a trimmed end applies to every one [P].
@@ -146,7 +146,8 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   but bow takes may drift because friction amplifies tiny differences [P].
 - WAV: 48 kHz, 24-bit, always stereo [U]. ZIP: uncompressed, `name_01.wav` onward [P].
 - Levels are not normalised, so loudness differences between variations survive [P].
-- Presets (shape, holes, materials, settings, muted modes) are kept in `localStorage` [B]. Undo after opening one brings back the object, not the settings [P]. If it is blocked, the app still
+- Presets (shape, holes, materials, settings, muted modes) are kept in `localStorage` [B]. Undo after opening one brings back the object, not the settings.
+  Replacing a preset asks first, and unreadable stored data is set aside, never overwritten [P]. If it is blocked, the app still
   runs and says presets will not be saved [P].
 
 ## 4. Decisions
