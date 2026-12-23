@@ -9,7 +9,7 @@
 :root{
   --bg:#1f1a17; --bench:#17120f; --panel:#292220; --line:#4a3f38; --edge:#8a7a6e;
   --text:#f3ece4; --muted:#bdaea1; --accent:#d9822b; --hot:#ffc27a; --on-accent:#1a120b;
-  --glass:#9fc9c4; --glass-tint:#0c1e1e; --steel:#a9b0b6; --steel-dark:#14181e; --oak:#a8743f; --oak-grain:#3c1e08;
+  --glass:#9fc9c4; --glass-tint:#0c1e1e; --steel:#a9b0b6; --steel-dark:#14181e; --oak:#a8743f; --aluminium:#cfd5d8; --brass:#c9a24a; --bamboo:#d0b36f; --ceramic:#e4ddd0; --ice:#b9dcec; --stone:#85807a; --rubber:#3a3d40; --oak-grain:#3c1e08;
   --phase-a:#f2a23c; --phase-b:#3f8fe0; --sand:#fff3d6;
   --shine:#fff; --shadow:#000; --error:#5a1f16;
   color-scheme:dark;
@@ -22,12 +22,12 @@ body{background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-syste
 output,.num{font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 header{grid-area:head;display:flex;align-items:center;gap:28px;padding:12px 20px;border-bottom:1px solid var(--line)}
-h1{font-size:20px;margin:0;letter-spacing:-.01em}
+h1{font-size:20px;margin:0;white-space:nowrap;letter-spacing:-.01em}
 h2{font-size:15px;margin:0 0 8px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 legend{padding:0;margin-bottom:8px;font-weight:600}
-.starters{display:flex;align-items:center;gap:8px}
-.starters legend{float:left;margin:0 12px 0 0;line-height:36px}
+.starters{flex:none;display:flex;align-items:center;gap:8px}
+.starters legend{white-space:nowrap;float:left;margin:0 12px 0 0;line-height:36px}
 .pick{position:relative;display:block}
 .pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .pick span{display:block;padding:7px 16px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
@@ -38,10 +38,10 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .seg{display:flex}
 .seg .pick+.pick{margin-left:-1px}
-#bar{position:absolute;z-index:1;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:12px 16px;pointer-events:none}
+#bar{position:absolute;z-index:1;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;pointer-events:none}
 #bar>*{pointer-events:auto;flex:none}
-#bar #status{flex:1 1 auto;min-width:0;pointer-events:none;margin:0;color:var(--text)}
-#tools[hidden]{display:none}
+#bar #status{flex:1 1 220px;min-width:0;pointer-events:none;margin:0;color:var(--text)}
+#tools[hidden],#acts[hidden],#unmute[hidden]{display:none}
 #undo{font:inherit;color:var(--text);padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer}
 #undo:hover{border-color:var(--edge)}
 #undo:disabled{color:var(--edge);cursor:default;border-color:var(--line)}
@@ -49,15 +49,23 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 #stage{grid-area:stage;position:relative;background:var(--bench);min-height:0;overflow:hidden}
 #play{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #play:focus-visible{outline-offset:-4px}
-#side{grid-area:side;padding:14px 24px;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:11px}
-.mats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mats .pick span{text-align:center;padding:7px 4px;border-top:6px solid var(--sw)}
+#side{grid-area:side;padding:12px 24px;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:10px}
+#side legend{margin-bottom:5px}
+.mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 24px;align-items:end}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.check{display:flex;align-items:center;gap:8px;font-weight:600}
+#side .check{min-height:28px}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:5px 8px;width:100%}
+input:disabled{opacity:.45}
+#unmute{font:inherit;font-size:13px;color:var(--text);background:none;border:0;padding:0 4px;text-decoration:underline;cursor:pointer}
+.mats .pick span{text-align:center;padding:5px 2px;border-top:6px solid var(--sw)}
 .mats .pick input:checked+span{border-top-color:var(--sw)}
 #matinfo{margin:8px 0 0;color:var(--muted)}
-.ctl label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.ctl label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:3px}
 .ctl output{font-weight:400;color:var(--muted)}
-.ctl input{width:100%;margin:0;height:24px;accent-color:var(--accent)}
-.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.ctl input{width:100%;margin:0;height:22px;accent-color:var(--accent)}
 #strip{grid-area:strip;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,2fr) 130px;gap:20px;padding:14px 20px;border-top:1px solid var(--line);height:210px}
 #strip>section{display:flex;flex-direction:column;min-width:0;min-height:0}
 #strip canvas{flex:1 1 0;height:0;min-height:0;width:100%;background:var(--bench);border-radius:4px;display:block}
@@ -71,7 +79,7 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
   #stage{height:58vh;min-height:300px}
   #bar{flex-wrap:wrap;gap:8px}
   #bar #status{flex-basis:100%}
-  .starters{flex-wrap:wrap}
+  .starters{flex:0 1 auto;flex-wrap:wrap}
   #side{border-left:0;overflow:visible}
   #strip{height:auto;grid-template:none/minmax(0,1fr)}
   #strip canvas{height:120px;flex:none}
@@ -82,7 +90,7 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 <header>
   <h1>Strike Lab</h1>
   <fieldset class="starters" id="starters"><legend>Start from</legend></fieldset>
-  <p class="keys">Keys: arrows, Enter, Escape to silence</p>
+  <p class="keys">Keys: arrows, Enter, F to press harder, Escape to silence</p>
 </header>
 <main id="stage">
   <div id="bar">
@@ -93,94 +101,125 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
       <label class="pick"><input type="radio" name="tool" value="outline" checked><span>Outline</span></label>
       <label class="pick"><input type="radio" name="tool" value="hole"><span>Cut hole</span></label>
       <label class="pick"><input type="radio" name="tool" value="scale"><span>Scale</span></label></fieldset>
+    <fieldset class="seg" id="acts"><legend class="sr">Playing gesture</legend></fieldset>
     <button id="undo" type="button" disabled>Undo</button>
     <p id="status" role="status"></p>
   </div>
   <canvas id="play" tabindex="0" role="application"
-    aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
+    aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape or damp when that gesture is chosen. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
 </main>
 <aside id="side" aria-label="Sound controls">
   <fieldset><legend>Material</legend>
     <div class="mats" id="mats"></div>
     <p id="matinfo" class="num"></p>
   </fieldset>
-  <div class="ctl"><label for="hard">Mallet hardness <output id="hardO" for="hard"></output></label>
-    <input id="hard" type="range" min="0" max="100" value="62">
-    <div class="ends"><span>Soft felt</span><span>Steel hammer</span></div></div>
-  <div class="ctl"><label for="size">Object size <output id="sizeO" for="size"></output></label>
-    <input id="size" type="range" min="-24" max="24" value="0">
-    <div class="ends"><span>Small, high</span><span>Large, low</span></div></div>
-  <div class="ctl"><label for="width">Stereo width <output id="widthO" for="width"></output></label>
-    <input id="width" type="range" min="20" max="100" value="80">
-    <div class="ends"><span>Narrow</span><span>Wide</span></div></div>
-  <div class="ctl"><label for="drive">Contact mic drive <output id="driveO" for="drive"></output></label>
-    <input id="drive" type="range" min="0" max="100" value="0">
-    <div class="ends"><span>Clean</span><span>Saturated</span></div></div>
-  <div class="ctl"><label for="count">Mode count <output id="countO" for="count"></output></label>
-    <input id="count" type="range" min="48" max="96" step="16" value="64">
-    <div class="ends"><span>Lighter on CPU</span><span>More detail</span></div></div>
-  <div class="pair">
-    <fieldset><legend>Behaves like</legend><div class="seg">
-      <label class="pick"><input type="radio" name="surface" value="plate" checked><span>Plate</span></label>
-      <label class="pick"><input type="radio" name="surface" value="membrane"><span>Membrane</span></label></div></fieldset>
+  <div class="grid">
+    <div class="ctl"><label for="blend">Blend <output id="blendO" for="blend"></output></label>
+      <input id="blend" type="range" min="0" max="100" value="0"></div>
+    <div class="ctl"><label for="matB">Second material</label><select id="matB"></select></div>
+    <label class="check"><input id="morph" type="checkbox"> Morph into it while ringing</label>
+    <div class="twin">
+      <div class="ctl"><label for="delay">Delay <output id="delayO" for="delay"></output></label><input id="delay" type="range" min="0" max="30" value="3" disabled></div>
+      <div class="ctl"><label for="time">Time <output id="timeO" for="time"></output></label><input id="time" type="range" min="1" max="60" value="15" disabled></div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="ctl"><label for="hard">Mallet hardness <output id="hardO" for="hard"></output></label>
+      <input id="hard" type="range" min="0" max="100" value="62"></div>
+    <div class="ctl"><label for="size">Object size <output id="sizeO" for="size"></output></label>
+      <input id="size" type="range" min="-24" max="24" value="0"></div>
+    <div class="ctl"><label for="press">Scrape pressure <output id="pressO" for="press"></output></label>
+      <input id="press" type="range" min="0" max="100" value="35"></div>
+    <div class="ctl"><label for="finger">Damping finger <output id="fingerO" for="finger"></output></label>
+      <input id="finger" type="range" min="2" max="25" value="8"></div>
+    <div class="ctl"><label for="width">Stereo width <output id="widthO" for="width"></output></label>
+      <input id="width" type="range" min="20" max="100" value="80"></div>
+    <div class="ctl"><label for="drive">Contact mic drive <output id="driveO" for="drive"></output></label>
+      <input id="drive" type="range" min="0" max="100" value="0"></div>
+    <div class="ctl"><label for="count">Mode count <output id="countO" for="count"></output></label>
+      <input id="count" type="range" min="48" max="96" step="16" value="64"></div>
     <fieldset><legend>Shape detail</legend><div class="seg">
       <label class="pick"><input type="radio" name="grid" value="standard" checked><span>Standard</span></label>
       <label class="pick"><input type="radio" name="grid" value="fine"><span>Fine</span></label></div></fieldset>
   </div>
+  <div class="pair">
+    <fieldset><legend>Room</legend><div class="seg" id="rooms"></div></fieldset>
+    <fieldset><legend>Behaves like</legend><div class="seg">
+      <label class="pick"><input type="radio" name="surface" value="plate" checked><span>Plate</span></label>
+      <label class="pick"><input type="radio" name="surface" value="membrane"><span>Membrane</span></label></div></fieldset>
+  </div>
 </aside>
 <footer id="strip">
   <section aria-label="Waveform"><h2>Waveform, left and right</h2><canvas id="wave" aria-hidden="true"></canvas></section>
-  <section aria-label="Modes"><div class="row"><h2>Modes</h2><span id="modeinfo" class="num" aria-live="polite"></span></div>
-    <canvas id="spec" tabindex="0" role="application" aria-label="Mode spectrum. Left and right arrows inspect each mode."></canvas></section>
+  <section aria-label="Modes"><div class="row"><h2>Modes</h2><span><button id="unmute" type="button" hidden>Unmute all</button> <span id="modeinfo" class="num" aria-live="polite"></span></span></div>
+    <canvas id="spec" tabindex="0" role="application" aria-label="Mode spectrum. Left and right arrows inspect each mode, M mutes it, S solos it."></canvas></section>
   <section aria-label="Output level"><div class="row"><h2>Level</h2><span id="peak" class="num"></span></div><canvas id="meter" aria-hidden="true"></canvas></section>
   <p id="error" role="alert" hidden></p>
 </footer>
 
 <!-- ===================== DSP (audio thread; shared by live and offline) ===================== -->
 <script type="text/plain" id="dsp">
-const MAXM = 96, VOICES = 8, SLOTS = 12, CULL = Math.pow(10, -90 / 20);
+const MAXM = 96, VOICES = 8, SLOTS = 12, CULL = Math.pow(10, -90 / 20), TAU = 2 * Math.PI;
 class Voice {
   constructor() {
     const a = () => new Float64Array(MAXM);
-    this.re = a(); this.im = a(); this.c = a(); this.s = a(); this.g = a();
-    this.lr = a(); this.li = a(); this.rr = a(); this.ri = a();
-    this.idx = new Int32Array(MAXM);
-    this.n = 0; this.on = false; this.pos = 0; this.len = 0; this.energy = 0; this.fade = -1;
+    this.re = a(); this.im = a(); this.c = a(); this.s = a(); this.pc = a(); this.ps = a(); this.cw = a(); this.sw = a();
+    this.l0 = a(); this.l1 = a(); this.fix = a(); this.sig = a();
+    this.g = a(); this.lr = a(); this.li = a(); this.rr = a(); this.ri = a();        // now
+    this.tg = a(); this.tlr = a(); this.tli = a(); this.trr = a(); this.tri = a();   // where they are heading
+    this.k = new Int32Array(MAXM); this.idx = new Int32Array(MAXM);
+    this.on = false; this.n = 0; this.held = false; this.fade = -1; this.energy = 0; this.moving = 0;
+  }
+  aim(e) { // new contact point
+    for (let i = 0; i < e.g.length && i < MAXM; i++) { this.tg[i] = e.g[i]; this.tlr[i] = e.lr[i]; this.tli[i] = e.li[i]; this.trr[i] = e.rr[i]; this.tri[i] = e.ri[i]; }
   }
   start(e) {
-    const m = Math.min(e.c.length, MAXM);
-    for (let k = 0; k < m; k++) {
-      this.re[k] = this.im[k] = 0; this.c[k] = e.c[k]; this.s[k] = e.s[k]; this.g[k] = e.g[k];
-      this.lr[k] = e.lr[k]; this.li[k] = e.li[k]; this.rr[k] = e.rr[k]; this.ri[k] = e.ri[k];
-      this.idx[k] = k;
-    }
-    this.rev = e.rev; this.n = m; this.len = e.len; this.pos = 0; this.fade = -1; this.energy = 1e9; this.on = true;
+    const m = Math.min(e.k.length, MAXM);
+    for (let i = 0; i < m; i++) { this.re[i] = this.im[i] = 0; this.k[i] = e.k[i]; this.l0[i] = e.l0[i]; this.l1[i] = e.l1[i]; this.fix[i] = e.fix[i]; this.idx[i] = i; }
+    this.a0 = e.a0; this.a1 = e.a1; this.b0 = e.b0; this.b1 = e.b1; this.dm = e.dm;
+    this.morph = e.morph; this.delay = e.delay; this.time = e.time; this.clock = 0; this.u = -1; this.damped = false;
+    this.aim(e); this.g.set(this.tg); this.fresh = true; this.moving = 0;
+    this.id = e.id; this.rev = e.rev; this.model = e.model; this.n = m; this.len = e.len || 0; this.pos = 0; this.fade = -1; this.energy = 1e9; this.on = true;
+    this.held = e.type === 'scrape'; this.scrape = this.held; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
+    this.rng = (e.seed | 0) || 1; this.y1 = this.y2 = this.z = this.dc = 0; this.noise = e.noise || 0; this.grit = e.grit || 0;
   }
+  rnd() { let x = this.rng; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.rng = x; return (x >>> 0) / 4294967296; }
 }
 class Bank extends AudioWorkletProcessor {
   constructor(o) {
     super();
-    const p = o.processorOptions || {};
+    const p = o.processorOptions || {}, a = () => new Float64Array(128);
     this.v = []; for (let i = 0; i < SLOTS; i++) this.v.push(new Voice());
     this.q = p.events || []; this.qi = 0;
     this.raw = !!p.raw; this.fadeLen = Math.round(sampleRate * 0.005);
     this.drive = this.driveT = p.drive || 1;
-    this.L = new Float64Array(128); this.R = new Float64Array(128); this.F = new Float64Array(128);
+    this.L = a(); this.R = a(); this.F = a();
+    this.damp = new Float64Array(MAXM); this.dampT = new Float64Array(MAXM); this.dampModel = null; this.dampWait = 0; this.dampOn = false; this.dampAny = false; this.dampMean = 0;
+    this.mute = new Float64Array(MAXM).fill(1); this.muteT = new Float64Array(MAXM).fill(1); this.muteModel = null; this.muteMove = 0;
+    if (p.mute) { this.handle({ type: 'mute', ...p.mute }, 0); this.mute.set(this.muteT); }
     this.levels = new Float32Array(MAXM); this.lastStart = 0; this.resets = 0;
-    this.port.onmessage = ({ data: d }) => {
-      if (d.type === 'strike') { this.begin(d, 0); }
-      else if (d.type === 'drive') this.driveT = d.value;
-      else if (d.type === 'silence') { for (const v of this.v) if (v.on && v.fade < 0) v.fade = this.fadeLen; }
-      else if (d.type === 'poll') {              // replies here, never from process()
-        const L = this.levels; L.fill(0); let active = 0;
-        for (const v of this.v) if (v.on) {
-          active++; if (v.rev !== d.rev) continue;  // bars describe the current object only
-          for (let j = 0; j < v.n; j++) { const k = v.idx[j]; L[k] += v.re[k] * v.re[k] + v.im[k] * v.im[k]; }
-        }
-        for (let k = 0; k < MAXM; k++) L[k] = Math.sqrt(L[k]);
-        this.port.postMessage({ levels: L, active, lastStart: this.lastStart, resets: this.resets });
-      }
-    };
+    this.port.onmessage = ({ data: d }) => { if (d.type === 'poll') this.report(d); else this.handle(d, 0); };
+  }
+  report(d) { // replies here, never from process()
+    const L = this.levels; L.fill(0); let active = 0, held = 0;
+    for (const v of this.v) if (v.on) {
+      active++; if (v.held) held++; if (v.model !== d.model) continue; // bars describe the current object only
+      for (let j = 0; j < v.n; j++) { const i = v.idx[j]; L[v.k[i]] += v.re[i] * v.re[i] + v.im[i] * v.im[i]; }
+    }
+    for (let k = 0; k < MAXM; k++) L[k] = Math.sqrt(L[k]);
+    this.port.postMessage({ levels: L, active, held, lastStart: this.lastStart, resets: this.resets, kind: this.kind });
+  }
+  find(id) { for (let i = 0; i < SLOTS; i++) if (this.v[i].on && this.v[i].id === id && this.v[i].fade < 0) return this.v[i]; return null; }
+  handle(e, offset) {
+    if (e.type === 'strike' || e.type === 'scrape') this.begin(e, offset);
+    else if (e.type === 'move') { const v = this.find(e.id); if (v && v.held) { if (e.g) v.aim(e); v.speedT = e.speed; v.pressT = e.press; v.still = 0; v.moving = Math.round(0.12 * sampleRate); } }
+    else if (e.type === 'release') { const v = this.find(e.id); if (v) { v.held = false; v.speedT = 0; } }
+    else if (e.type === 'damp') {
+      if (e.vec) { this.dampModel = e.model; for (let k = 0; k < MAXM; k++) this.dampT[k] = e.vec[k] || 0; if (!this.dampOn) this.dampWait = Math.round(0.07 * sampleRate); this.dampOn = true; this.dampAny = true; }
+      else { this.dampT.fill(0); this.dampOn = false; }
+    } else if (e.type === 'mute') { if (e.model !== this.muteModel) this.mute.fill(1); this.muteModel = e.model; for (let k = 0; k < MAXM; k++) this.muteT[k] = e.vec[k] === undefined ? 1 : e.vec[k]; this.muteMove = Math.round(0.12 * sampleRate); }
+    else if (e.type === 'drive') this.driveT = e.value;
+    else if (e.type === 'silence') { for (let i = 0; i < SLOTS; i++) { const v = this.v[i]; if (v.on && v.fade < 0) v.fade = this.fadeLen; } }
   }
   begin(e, offset) {
     let live = 0, quiet = null, free = null, old = null;
@@ -188,37 +227,84 @@ class Bank extends AudioWorkletProcessor {
       const v = this.v[i];
       if (!v.on) { free = free || v; continue; }
       if (v.fade >= 0) { if (!old || v.fade < old.fade) old = v; continue; }
-      live++; if (!quiet || v.energy < quiet.energy) quiet = v;
+      live++; if (!v.held && (!quiet || v.energy < quiet.energy)) quiet = v; // a voice being scraped is never taken
     }
-    if (live >= VOICES) quiet.fade = this.fadeLen;
+    if (live >= VOICES) { if (!quiet) return; quiet.fade = this.fadeLen; }
     const v = free || old || quiet;
-    v.start(e); v.pos = -offset; this.lastStart = currentTime + offset / sampleRate;
+    v.start(e); v.pos = -offset; this.lastStart = currentTime + offset / sampleRate; this.kind = e.type;
+  }
+  // Frequencies and decays for the point u (0..1) of the morph, plus the damping finger.
+  tune(v, u) {
+    const turn = u !== v.u, first = v.u < 0, a = Math.exp(v.a0 + (v.a1 - v.a0) * u), b = Math.exp(v.b0 + (v.b1 - v.b0) * u), same = v.model === this.dampModel; v.u = u;
+    for (let j = 0; j < v.n; j++) {
+      const i = v.idx[j];
+      if (turn) {
+        const f = Math.min(0.45 * sampleRate, Math.exp(v.l0[i] + (v.l1[i] - v.l0[i]) * u)), w = TAU * f / sampleRate;
+        v.cw[i] = Math.cos(w); v.sw[i] = Math.sin(w); v.sig[i] = v.fix[i] >= 0 ? v.fix[i] : (a + b * f * f) * v.dm;
+      }
+      const r = Math.exp(-(v.sig[i] + (same ? this.damp[v.k[i]] : this.dampMean)) / sampleRate);
+      v.pc[i] = v.c[i]; v.ps[i] = v.s[i]; v.c[i] = r * v.cw[i]; v.s[i] = r * v.sw[i]; if (first) { v.pc[i] = v.c[i]; v.ps[i] = v.s[i]; }
+    }
+  }
+  // Scrape force: random bumps whose rate and brightness follow speed, plus sparse micro-impacts for grit.
+  friction(v, F, N) {
+    v.still += N; if (!v.keep && v.still > 0.06 * sampleRate) v.speedT = 0;
+    const cs = 1 - Math.exp(-1 / (0.014 * sampleRate)), cp = 1 - Math.exp(-1 / (0.05 * sampleRate));
+    const s1 = v.speed + (v.speedT - v.speed) * (1 - Math.exp(-N / (0.014 * sampleRate))), top = 300 * Math.pow(32, Math.min(1, s1));
+    const a = 1 - Math.exp(-TAU * top / sampleRate), rate = Math.min(1, (150 + 14000 * s1 * s1) / sampleRate), bump = 1 / Math.sqrt(rate * 0.0833), lift = Math.pow(top / 9600, -0.25);
+    const hit = (4 + 110 * s1) * v.press / sampleRate, gz = 1 - Math.exp(-TAU * 1.5 * top / sampleRate);
+    for (let i = 0; i < N; i++) {
+      v.speed += (v.speedT - v.speed) * cs; v.press += (v.pressT - v.press) * cp;
+      const lv = Math.pow(v.speed, 0.45), n = v.rnd() < rate ? (v.rnd() - 0.5) * bump : 0;
+      v.y1 += a * (n - v.y1); v.y2 += a * (v.y1 - v.y2);
+      const z = v.speed > 0.004 && v.rnd() < hit ? -Math.log(v.rnd() + 1e-6) * (v.rnd() < 0.5 ? -1 : 1) : 0; v.z += gz * (z - v.z);
+      F[i] = v.noise * lift * lv * (0.45 + 0.55 * v.press) * v.y2 + v.grit * lv * v.press * v.z;
+    }
+    if (v.speed < 1e-6 && !v.speedT) v.speed = 0;
   }
   process(_, outputs) {
     const outL = outputs[0][0], outR = outputs[0][1], N = outL.length, L = this.L, R = this.R, F = this.F;
-    while (this.qi < this.q.length && this.q[this.qi].at < currentFrame + N) {
-      const e = this.q[this.qi++]; this.begin(e, Math.max(0, e.at - currentFrame));
+    while (this.qi < this.q.length && this.q[this.qi].at < currentFrame + N) { const e = this.q[this.qi++]; this.handle(e, Math.max(0, e.at - currentFrame)); }
+    const near = 1 - Math.exp(-N / (0.012 * sampleRate));
+    if (this.dampAny) {
+      if (this.dampWait > 0) this.dampWait -= N;
+      else { let big = 0, sum = 0; for (let k = 0; k < MAXM; k++) { const d = this.damp[k] += (this.dampT[k] - this.damp[k]) * near; sum += d; if (d > big) big = d; } this.dampMean = sum / MAXM; if (!this.dampOn && big < 1e-3) { this.damp.fill(0); this.dampMean = 0; this.dampAny = false; } }
     }
+    if (this.muteMove > 0) { this.muteMove -= N; for (let k = 0; k < MAXM; k++) this.mute[k] += (this.muteT[k] - this.mute[k]) * near; if (this.muteMove <= 0) this.mute.set(this.muteT); }
     L.fill(0); R.fill(0);
     for (let vi = 0; vi < SLOTS; vi++) {
       const v = this.v[vi]; if (!v.on) continue;
-      const exciting = v.pos < v.len;
-      if (exciting) for (let i = 0; i < N; i++) {  // raised-cosine force pulse with unit area
+      let exciting = v.pos < v.len;
+      if (v.scrape) { exciting = v.held || v.speed > 1e-4 || Math.abs(v.y2) > 1e-7; if (exciting) this.friction(v, F, N); else v.scrape = false; }
+      else if (exciting) for (let i = 0; i < N; i++) {  // raised-cosine force pulse with unit area
         const p = v.pos + i;
-        F[i] = p >= 0 && p < v.len ? (1 - Math.cos(2 * Math.PI * (p + 0.5) / v.len)) / v.len : 0;
+        F[i] = p >= 0 && p < v.len ? (1 - Math.cos(TAU * (p + 0.5) / v.len)) / v.len : 0;
       }
       v.pos += N;
-      const fading = v.fade >= 0, f0 = v.fade, fl = this.fadeLen;
+      let u = 0; if (v.morph) { if (!v.held) v.clock += N; u = Math.min(1, Math.max(0, (v.clock / sampleRate - v.delay) / v.time)); u = u * u * (3 - 2 * u); }
+      const bend = u !== v.u || this.dampAny || v.damped; // pitch or decay is changing: ramp it across the block
+      if (bend) { this.tune(v, u); v.damped = this.dampAny; }
+      const muted = v.model === this.muteModel, mu = this.mute;
+      if (v.fresh) { v.fresh = false; for (let i = 0; i < v.n; i++) { const m = muted ? mu[v.k[i]] : 1; v.lr[i] = v.tlr[i] * m; v.li[i] = v.tli[i] * m; v.rr[i] = v.trr[i] * m; v.ri[i] = v.tri[i] * m; } }
+      const fading = v.fade >= 0, f0 = v.fade, fl = this.fadeLen, glide = bend || v.moving > 0 || (muted && this.muteMove > 0); if (v.moving > 0) v.moving -= N;
       let energy = 0, keep = 0, bad = false;
       for (let j = 0; j < v.n; j++) {
-        const k = v.idx[j], c = v.c[k], s = v.s[k], g = v.g[k], lr = v.lr[k], li = v.li[k], rr = v.rr[k], ri = v.ri[k];
+        const k = v.idx[j]; let c = v.c[k], s = v.s[k], g = v.g[k], lr = v.lr[k], li = v.li[k], rr = v.rr[k], ri = v.ri[k];
         let x = v.re[k], y = v.im[k];
-        for (let i = 0; i < N; i++) {
+        if (glide || fading) { // everything that moves is ramped sample by sample
+          const c1 = c, s1 = s; if (bend) { c = v.pc[k]; s = v.ps[k]; }
+          const dc = (c1 - c) / N, ds = (s1 - s) / N, m = muted ? mu[v.k[k]] : 1, q = near / N, dg = (v.tg[k] - g) * q, d1 = (v.tlr[k] * m - lr) * q, d2 = (v.tli[k] * m - li) * q, d3 = (v.trr[k] * m - rr) * q, d4 = (v.tri[k] * m - ri) * q;
+          for (let i = 0; i < N; i++) {
+            c += dc; s += ds; const t = c * x - s * y; y = s * x + c * y; x = exciting ? t + g * F[i] : t;
+            const h = fading ? Math.max(0, f0 - i) / fl : 1; g += dg; lr += d1; li += d2; rr += d3; ri += d4;
+            L[i] += h * (lr * x + li * y); R[i] += h * (rr * x + ri * y);
+          }
+          v.g[k] = g; v.lr[k] = lr; v.li[k] = li; v.rr[k] = rr; v.ri[k] = ri;
+        } else for (let i = 0; i < N; i++) {
           const t = c * x - s * y; y = s * x + c * y; x = exciting ? t + g * F[i] : t;
-          const h = fading ? Math.max(0, f0 - i) / fl : 1;
-          L[i] += h * (lr * x + li * y); R[i] += h * (rr * x + ri * y);
+          L[i] += lr * x + li * y; R[i] += rr * x + ri * y;
         }
-        let e = x * x + y * y;
+        const e = x * x + y * y;
         if (!(e < 1e6)) bad = true;                             // runaway or NaN
         v.re[k] = x; v.im[k] = y; energy += e;
         if (exciting || e > CULL * CULL) v.idx[keep++] = k;
@@ -398,10 +484,18 @@ onmessage = ({ data: j }) => {
 'use strict';
 /* ===================== MATERIALS ===================== */
 const MATERIALS = { // pitch factor, alpha 1/s, beta s, detune cents: see SPEC 3.2
-  glass: { name: 'Glass', pitch: 1.05, alpha: 3.5, beta: 4e-7, detune: 3, color: 'glass' },
-  steel: { name: 'Steel', pitch: 1, alpha: 0.8, beta: 3e-8, detune: 2, color: 'steel' },
-  oak: { name: 'Oak', pitch: 0.75, alpha: 22, beta: 4e-6, detune: 12, color: 'oak' },
+  glass: { name: 'Glass', pitch: 1.05, alpha: 3.5, beta: 4e-7, detune: 3, look: 'clear' },
+  steel: { name: 'Steel', pitch: 1, alpha: 0.8, beta: 3e-8, detune: 2, look: 'metal' },
+  aluminium: { name: 'Aluminium', pitch: 0.98, alpha: 1.2, beta: 6e-8, detune: 2, look: 'metal' },
+  brass: { name: 'Brass', pitch: 0.7, alpha: 1, beta: 1e-7, detune: 4, look: 'metal' },
+  oak: { name: 'Oak', pitch: 0.75, alpha: 22, beta: 4e-6, detune: 12, look: 'wood' },
+  bamboo: { name: 'Bamboo', pitch: 0.85, alpha: 16, beta: 2.5e-6, detune: 9, look: 'wood' },
+  ceramic: { name: 'Ceramic', pitch: 1.15, alpha: 5, beta: 5e-7, detune: 4, look: 'smooth' },
+  ice: { name: 'Ice', pitch: 0.65, alpha: 10, beta: 1.5e-6, detune: 10, look: 'clear' },
+  stone: { name: 'Stone', pitch: 0.8, alpha: 28, beta: 1.5e-6, detune: 14, look: 'smooth' },
+  rubber: { name: 'Rubber', pitch: 0.3, alpha: 45, beta: 4e-5, detune: 8, look: 'smooth' },
 };
+for (const [id, m] of Object.entries(MATERIALS)) m.color = id;
 const BASE_HZ = 220, SR = 48000, NU = 0.3;
 function seeded(seed) { // mulberry32
   return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -580,7 +674,7 @@ const MODELS = { plate: plateModel(0.78, 96, 20), bar: barModel(24) };
 const REF = MODELS.plate.omega[0]; // steel plate at 100% has its lowest mode at BASE_HZ
 
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const COL = Object.fromEntries(['bench', 'line', 'edge', 'text', 'muted', 'accent', 'hot', 'glass', 'glass-tint', 'steel', 'steel-dark', 'oak', 'oak-grain', 'shine', 'shadow', 'phase-a', 'phase-b', 'sand'].map(n => [n, css('--' + n)]));
+const COL = Object.fromEntries(['bench', 'line', 'edge', 'text', 'muted', 'accent', 'hot', ...Object.keys(MATERIALS), 'glass-tint', 'steel-dark', 'oak-grain', 'shine', 'shadow', 'phase-a', 'phase-b', 'sand'].map(n => [n, css('--' + n)]));
 /* ===================== OBJECTS: outline + holes -> modes =====================
    Object coordinates: the uncut outline's longest side runs -0.5..0.5, y points down. */
 const rect = h => [[-0.5, -h / 2], [0.5, -h / 2], [0.5, h / 2], [-0.5, h / 2]];
@@ -668,45 +762,95 @@ async function solveObject(o, plate, N) {
 }
 
 /* ===================== OBJECT + GESTURE -> VOICE DATA ===================== */
-const state = { shape: 'plate', material: 'steel', hardness: 0.62, size: 1, width: 0.8, drive: 1, count: 64, plate: true, fine: false };
-const modelOf = st => st.model || analytic(st.shape), revOf = st => `${modelOf(st).rev || st.shape} ${st.material} ${st.size} ${st.count}`;
+const state = { shape: 'plate', material: 'steel', materialB: 'stone', blend: 0, morph: false, delay: 0.3, time: 1.5, hardness: 0.62, size: 1, width: 0.8, drive: 1,
+  count: 64, plate: true, fine: false, pressure: 0.35, finger: 0.08, room: 'none' };
+const modelOf = st => st.model || analytic(st.shape), idOf = st => modelOf(st).rev || st.shape;
+// Audible modes with their start (f, sigma) and, when morphing, where they end (f1).
 function objectModes(st) {
-  const m = modelOf(st), mat = MATERIALS[st.material], rnd = seeded(hash(st.material)), out = [];
+  const m = modelOf(st), A = MATERIALS[st.material], B = MATERIALS[st.materialB || st.material], b = st.blend || 0, ra = seeded(hash(st.material)), rb = seeded(hash(st.materialB || st.material)), out = [];
+  const mix = blended(st, 0);
   for (let k = 0; k < m.omega.length && out.length < (st.count || 64); k++) {
-    const air = m.air && m.air[k], f = BASE_HZ * m.omega[k] / (m.ref || REF) * (air ? 1 : mat.pitch) / st.size * Math.pow(2, (rnd() * 2 - 1) * mat.detune / 1200);
-    if (f > 20 && f < 0.45 * SR) out.push({ k, f, sigma: air ? 25 + 0.01 * f : (mat.alpha + mat.beta * f * f) * (m.damp || 1) });
+    const air = !!(m.air && m.air[k]), base = Math.log(BASE_HZ * m.omega[k] / (m.ref || REF) / st.size), tune = (mat, r) => base + (air ? 0 : Math.log(mat.pitch)) + (r * 2 - 1) * mat.detune * Math.LN2 / 1200;
+    const la = tune(A, ra()), lb = tune(B, rb()), f = Math.exp(la + (lb - la) * b), f1 = st.morph ? Math.exp(lb) : f;
+    if (f > 20 && f < 0.45 * SR) out.push({ k, air, f, f1, sigma: air ? 25 + 0.01 * f : (mix.alpha + mix.beta * f * f) * (m.damp || 1) });
   }
   return out;
 }
+function blended(st, u) { // damping law at point u of the morph, blended on a log scale
+  const A = MATERIALS[st.material], B = MATERIALS[st.materialB || st.material], b = st.blend || 0, w = st.morph ? b + (1 - b) * u : b, lerp = (x, y) => Math.exp(Math.log(x) + (Math.log(y) - Math.log(x)) * w);
+  return { alpha: lerp(A.alpha, B.alpha), beta: lerp(A.beta, B.beta) };
+}
 const forceFromHold = ms => Math.min(1, Math.max(0, ms - 100) / 500); // up to 100 ms is a plain click, 600 ms is full
 function pulseSeconds(st, force) { // 8 ms down to 0.2 ms; a full-force hit is always 30% shorter
-  return 0.008 * Math.pow(0.0002 / 0.7 / 0.008, st.hardness) * (1 - 0.3 * force); }
+  return 0.008 * Math.pow(0.0002 / 0.7 / 0.008, st.hardness) * (1 - 0.3 * force);
+}
 // Two virtual contact mics at unequal spots decide where each mode sits between the speakers.
-// Chosen by search so that a centre hit stays centred on both objects and all three materials.
+// Chosen by search so that a centre hit stays centred on both the plate and the bar.
 const MIC_L = [-0.3, 0.28], MIC_R = [0.24, -0.117];
-const asym = (m, k) => { const l = Math.abs(m.shape(k, ...MIC_L)), r = Math.abs(m.shape(k, ...MIC_R)); return (r - l) / (r + l + 1e-9); };
 function stereo(model, k, f, x, width) {
-  if (model.bias === undefined) { // average lean of the lowest modes, removed so any outline sits in the middle
-    let s = 0, w = 0; for (let i = 0; i < Math.min(16, model.omega.length); i++) { s += asym(model, i) / (i + 1); w += 1 / (i + 1); } model.bias = s / w;
+  if (!model.asym) {
+    model.asym = model.omega.map((_, i) => Math.abs(model.shape(i, ...MIC_L))); model.omega.forEach((_, i) => { const l = model.asym[i], r = Math.abs(model.shape(i, ...MIC_R)); model.asym[i] = (r - l) / (r + l + 1e-9); });
+    let s = 0, w = 0; for (let i = 0; i < Math.min(16, model.omega.length); i++) { s += model.asym[i] / (i + 1); w += 1 / (i + 1); } model.bias = s / w; // average lean of the lowest modes, removed so any outline sits in the middle
   }
   const low = Math.min(1, Math.max(0.25, f / 800));
-  const pan = Math.max(-0.6, Math.min(0.6, width * (0.6 * low * (asym(model, k) - model.bias) + 0.6 * x)));
+  const pan = Math.max(-0.6, Math.min(0.6, width * (0.6 * low * (model.asym[k] - model.bias) + 0.6 * x)));
   const phase = width * (k % 2 ? -1 : 1) * (22 + 13 * ((k * 0.618) % 1)) * Math.PI / 180;
   const a = (pan + 1) * Math.PI / 4, gl = Math.SQRT2 * Math.cos(a), gr = Math.SQRT2 * Math.sin(a);
   return [gl * Math.cos(phase), gl * Math.sin(phase), gr * Math.cos(phase), -gr * Math.sin(phase)];
 }
 const LEVEL = 0.9;
-function strikeEvent(st, x, y, force, at = 0) {
-  const model = modelOf(st), ms = objectModes(st), n = ms.length, arr = () => new Float64Array(n);
-  const e = { type: 'strike', at, rev: revOf(st), c: arr(), s: arr(), g: arr(), lr: arr(), li: arr(), rr: arr(), ri: arr(),
-    len: Math.max(4, Math.round(pulseSeconds(st, force) * SR)) };
-  const amp = LEVEL / Math.sqrt(n) * Math.pow(10, (force - 1) * 24 / 20);
-  ms.forEach(({ k, f, sigma }, i) => {
-    const r = Math.exp(-sigma / SR), w = 2 * Math.PI * f / SR;
-    e.c[i] = r * Math.cos(w); e.s[i] = r * Math.sin(w); e.g[i] = amp * (model.amp ? model.amp[k] : 1) * model.shape(k, x, y);
+// How strongly a contact point drives each mode, and where each mode sits in the stereo field for that contact.
+function contact(st, ms, x, y, amp) {
+  const model = modelOf(st), n = ms.length, arr = () => new Float64Array(n), e = { g: arr(), lr: arr(), li: arr(), rr: arr(), ri: arr() };
+  ms.forEach(({ k, f }, i) => {
+    e.g[i] = amp * (model.amp ? model.amp[k] : 1) * model.shape(k, x, y);
     [e.lr[i], e.li[i], e.rr[i], e.ri[i]] = stereo(model, k, f, x, st.width);
   });
   return e;
+}
+let voiceId = 0;
+function voice(st, ms, type, at) {
+  const a = blended(st, 0), b = blended(st, 1), id = idOf(st);
+  return { type, at, id: ++voiceId, model: id, k: Int32Array.from(ms, m => m.k), l0: Float64Array.from(ms, m => Math.log(m.f)), l1: Float64Array.from(ms, m => Math.log(m.f1)), fix: Float64Array.from(ms, m => m.air ? m.sigma : -1),
+    a0: Math.log(a.alpha), a1: Math.log(b.alpha), b0: Math.log(a.beta), b1: Math.log(b.beta), dm: modelOf(st).damp || 1, morph: !!st.morph, delay: st.delay || 0, time: st.time || 1 };
+}
+function strikeEvent(st, x, y, force, at = 0) {
+  const ms = objectModes(st);
+  return { ...voice(st, ms, 'strike', at), len: Math.max(4, Math.round(pulseSeconds(st, force) * SR)),
+    ...contact(st, ms, x, y, LEVEL / Math.sqrt(ms.length) * Math.pow(10, (force - 1) * 24 / 20)) };
+}
+function scrapeEvent(st, x, y, press, seed, at = 0, keep = false) {
+  const ms = objectModes(st), low = ms.slice(0, 10), sigma = low.reduce((s, m) => s + m.sigma, 0) / (low.length || 1);
+  return { ...voice(st, ms, 'scrape', at), press, seed: hash('scrape' + seed) || 1, keep, noise: 0.5 * Math.sqrt(2 * sigma / SR), grit: 0.24, ...contact(st, ms, x, y, LEVEL / Math.sqrt(ms.length)) };
+}
+const moveEvent = (st, ms, id, x, y, speed, press, at = 0) => ({ type: 'move', at, id, speed, press, ...contact(st, ms, x, y, LEVEL / Math.sqrt(ms.length)) });
+// Damping finger: each mode loses energy in proportion to its squared motion, averaged under the finger.
+function dampEvent(st, x, y, at = 0, inside = () => true) {
+  const m = modelOf(st), vec = new Float64Array(96), r = st.finger / st.size, n = 19;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996, q = r * Math.sqrt(i / (n - 1)), px = x + q * Math.cos(a), py = y + q * Math.sin(a); if (!inside(px, py)) continue;
+    for (let k = 0; k < m.omega.length && k < 96; k++) vec[k] += m.shape(k, px, py) ** 2 / n;
+  }
+  for (let k = 0; k < 96; k++) vec[k] *= 35 * st.finger / 0.08;
+  return { type: 'damp', at, model: idOf(st), vec };
+}
+const FULL_SPEED = 3; // plate lengths per second that count as a full-speed scrape
+
+/* ===================== ROOMS ===================== */
+const ROOMS = { none: { name: 'None' }, small: { name: 'Small', seconds: 0.45, wet: 0.5, gap: 0.004, bright: 6500, dull: 1800 }, hall: { name: 'Hall', seconds: 2.6, wet: 0.42, gap: 0.018, bright: 5200, dull: 1100 } };
+function roomImpulse(ctx, id) { // decorrelated noise tail that darkens as it fades, with a few early reflections
+  const r = ROOMS[id], n = Math.round(r.seconds * 1.15 * SR), buf = ctx.createBuffer(2, n, SR);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c), rnd = seeded(hash(id + c)); let y = 0, sum = 0; const from = Math.round(r.gap * SR);
+    for (let i = from; i < n; i++) {
+      const t = i / SR, a = 1 - Math.exp(-2 * Math.PI * (r.dull + (r.bright - r.dull) * Math.exp(-4 * t / r.seconds)) / SR);
+      y += a * ((rnd() * 2 - 1) - y); d[i] = y * Math.exp(-6.91 * t / r.seconds) * Math.min(1, (i - from) / (r.gap * SR)) * Math.min(1, (n - i) / 2000);
+    }
+    for (let i = 0; i < n; i++) sum += d[i] * d[i];
+    for (let i = 0; i < n; i++) d[i] *= 0.8 / Math.sqrt(sum);
+    for (let j = 0; j < 7; j++) d[Math.round(r.gap * (1 + j * 0.9 + rnd()) * SR)] += (rnd() < 0.5 ? -1 : 1) * 0.3 / (1 + j * 0.6);
+  }
+  return buf;
 }
 
 /* ===================== AUDIO GRAPH ===================== */
@@ -715,28 +859,42 @@ async function buildGraph(ctx, options = {}) {
   await ctx.audioWorklet.addModule(DSP_URL);
   const node = new AudioWorkletNode(ctx, 'bank', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: options });
   if (options.raw) { node.connect(ctx.destination); return { bank: node }; }
-  const lim = new AudioWorkletNode(ctx, 'limiter', { outputChannelCount: [2], processorOptions: { guard: options.guard } });
+  const lim = new AudioWorkletNode(ctx, 'limiter', { outputChannelCount: [2], processorOptions: { guard: options.guard } }), rooms = {}, impulses = {};
   node.connect(lim).connect(ctx.destination);
-  return { bank: node, limiter: lim };
+  const setRoom = (id, glide = 0.04) => { // each room is built on first use and faded in or out
+    if (id !== 'none' && !rooms[id]) {
+      const conv = new ConvolverNode(ctx, { disableNormalization: true, buffer: impulses[id] || (impulses[id] = roomImpulse(ctx, id)) }), gain = new GainNode(ctx, { gain: 0 });
+      node.connect(conv).connect(gain).connect(lim); rooms[id] = gain; gain.conv = conv;
+    }
+    for (const [r, g] of Object.entries(rooms)) { const to = r === id ? ROOMS[r].wet : 0; if (glide) g.gain.setTargetAtTime(to, ctx.currentTime, glide); else g.gain.value = to; }
+  };
+  const hushRoom = id => { // Escape: fade the tail out, then start again with an empty room
+    for (const [r, g] of Object.entries(rooms)) { g.gain.setTargetAtTime(0, ctx.currentTime, 0.004); node.disconnect(g.conv); setTimeout(() => g.disconnect(), 80); delete rooms[r]; }
+    setRoom(id);
+  };
+  setRoom(options.room || 'none', 0);
+  return { bank: node, limiter: lim, setRoom, hushRoom };
 }
-// Offline render with the same processors. strikes: [{ t, x, y, force }]
-async function render(st, strikes, seconds, raw = false, guard = true) {
+// Offline render of ready-made events with the same processors.
+async function renderEvents(st, events, seconds, raw = false, guard = true) {
   const ctx = new OfflineAudioContext(2, Math.round(seconds * SR), SR);
-  const events = strikes.map(s => strikeEvent({ ...st, ...s.st }, s.x, s.y, s.force, Math.round((s.t || 0) * SR))).sort((a, b) => a.at - b.at);
-  await buildGraph(ctx, { events, raw, guard, drive: st.drive });
+  await buildGraph(ctx, { events: events.slice().sort((a, b) => a.at - b.at), raw, guard, drive: st.drive, room: st.room, mute: st.mute && { model: idOf(st), vec: st.mute } });
   const b = await ctx.startRendering();
   return [b.getChannelData(0), b.getChannelData(1)];
 }
+// strikes: [{ t, x, y, force }]
+const render = (st, strikes, seconds, raw, guard) => renderEvents(st, strikes.map(s => strikeEvent({ ...st, ...s.st }, s.x, s.y, s.force, Math.round((s.t || 0) * SR))), seconds, raw, guard);
 const audio = { ctx: null, bank: null, taps: null, ready: null, levels: new Float32Array(96), active: 0, last: null };
+const send = e => { if (audio.bank) audio.bank.port.postMessage(e); };
 function wakeAudio() {
   if (!audio.ready) {
     audio.ready = (async () => {
       const ctx = audio.ctx = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' });
-      const g = await buildGraph(ctx, { drive: state.drive });
+      const g = await buildGraph(ctx, { drive: state.drive, room: state.room });
       const split = ctx.createChannelSplitter(2);
       audio.taps = [0, 1].map(c => { const a = ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, c); return a; });
       g.limiter.connect(split);
-      audio.bank = g.bank;
+      audio.bank = g.bank; audio.setRoom = g.setRoom; audio.hushRoom = g.hushRoom; sendMutes();
       g.bank.port.onmessage = ({ data }) => { audio.levels = data.levels; audio.active = data.active; audio.last = data; };
     })();
     audio.ready.catch(err => {
@@ -750,11 +908,11 @@ function wakeAudio() {
 async function strike(x, y, force) {
   const e = strikeEvent(state, x, y, force);
   ripples.push({ x, y, force, t: performance.now() }); kick();
-  if (audio.bank) { if (audio.ctx.state !== 'running') audio.ctx.resume(); audio.sentAt = audio.ctx.currentTime; audio.mainMs = performance.now() - audio.upAt; audio.bank.port.postMessage(e); }
-  else { try { await wakeAudio(); } catch { return; } audio.bank.port.postMessage(e); }
+  if (audio.bank) { if (audio.ctx.state !== 'running') audio.ctx.resume(); audio.sentAt = audio.ctx.currentTime; audio.mainMs = performance.now() - audio.upAt; send(e); }
+  else { try { await wakeAudio(); } catch { return; } send(e); }
   audio.active = 1; idle = 0; kick();
 }
-function silence() { holds.clear(); waiting = null; if (audio.bank) audio.bank.port.postMessage({ type: 'silence' }); kick(); }
+function silence() { letGo(); waiting = null; send({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(state.room); kick(); }
 
 /* ===================== DRAWING ===================== */
 const $ = id => document.getElementById(id);
@@ -779,22 +937,30 @@ function toObject(px, py) {
   const b = box(), x = (px - b.cx) / b.s, y = (py - b.cy) / b.s;
   return solid(state.object, x, y) ? { x, y } : null;
 }
-function texture(g, x, y, w, h) {
-  const rnd = seeded(hash(state.material + 'skin'));
-  g.fillStyle = COL[MATERIALS[state.material].color]; g.fillRect(x, y, w, h);
-  if (state.material === 'oak') {
+function skin(g, id, x, y, w, h) { // one material's surface
+  const m = MATERIALS[id], rnd = seeded(hash(id + 'skin')); g.fillStyle = COL[m.color]; g.fillRect(x, y, w, h); const a = g.globalAlpha, dim = v => { g.globalAlpha = a * v; };
+  if (m.look === 'wood') {
     for (let i = 0; i < 60; i++) {
-      const at = y + rnd() * h, a = 2 + rnd() * 7, p = rnd() * 6;
-      g.strokeStyle = COL['oak-grain']; g.globalAlpha = 0.1 + rnd() * 0.25; g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath();
-      for (let i = 0; i <= 24; i++) g.lineTo(x + w * i / 24, at + Math.sin(p + i * 0.23) * a);
+      const at = y + rnd() * h, wave = (2 + rnd() * 7) * (id === 'bamboo' ? 0.15 : 1), p = rnd() * 6;
+      g.strokeStyle = COL['oak-grain']; dim((0.1 + rnd() * 0.25) * (id === 'bamboo' ? 0.6 : 1)); g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath();
+      for (let i = 0; i <= 24; i++) g.lineTo(x + w * i / 24, at + Math.sin(p + i * 0.23) * wave);
       g.stroke();
     }
-  } else if (state.material === 'steel') {
-    for (let i = 0; i < 160; i++) { g.fillStyle = rnd() > .5 ? COL.shine : COL['steel-dark']; g.globalAlpha = rnd() * 0.09; g.fillRect(x, y + rnd() * h, w, 1); }
-  } else {
-    g.globalAlpha = 0.55; g.fillStyle = COL['glass-tint']; g.fillRect(x, y, w, h); g.globalAlpha = 0.13; g.fillStyle = COL.shine;
-    for (const [o, t] of [[0.18, 0.1], [0.34, 0.03], [0.72, 0.06]]) { g.beginPath(); const p = x + w * o, d = h * 0.35; g.moveTo(p + d, y); g.lineTo(p + d + w * t, y); g.lineTo(p + w * t - d, y + h); g.lineTo(p - d, y + h); g.fill(); }
-  }
+    if (id === 'bamboo') for (const o of [0.22, 0.55, 0.83]) { dim(0.45); g.fillRect(x + w * o, y, 3, h); g.fillStyle = COL['oak-grain']; g.fillRect(x + w * o + 3, y, 2, h); g.fillStyle = COL.shine; }
+  } else if (m.look === 'metal') {
+    for (let i = 0; i < 160; i++) { g.fillStyle = rnd() > .5 ? COL.shine : COL['steel-dark']; dim(rnd() * 0.09); g.fillRect(x, y + rnd() * h, w, 1); }
+  } else if (m.look === 'clear') {
+    dim(0.55); g.fillStyle = COL['glass-tint']; g.fillRect(x, y, w, h); g.fillStyle = COL.shine; dim(0.13);
+    if (id === 'ice') { g.strokeStyle = COL.shine; g.lineWidth = 1; for (let i = 0; i < 22; i++) { dim(0.12 + rnd() * 0.25); g.beginPath(); let px = x + rnd() * w, py = y + rnd() * h; g.moveTo(px, py); for (let j = 0; j < 4; j++) g.lineTo(px += (rnd() - .5) * w * .2, py += (rnd() - .5) * h * .25); g.stroke(); } }
+    else for (const [o, t] of [[0.18, 0.1], [0.34, 0.03], [0.72, 0.06]]) { g.beginPath(); const p = x + w * o, d = h * 0.35; g.moveTo(p + d, y); g.lineTo(p + d + w * t, y); g.lineTo(p + w * t - d, y + h); g.lineTo(p - d, y + h); g.fill(); }
+  } else if (id === 'stone') {
+    for (let i = 0; i < 900; i++) { g.fillStyle = rnd() > .5 ? COL.shine : COL.shadow; dim(rnd() * 0.22); const r = 0.6 + rnd() * 2; g.fillRect(x + rnd() * w, y + rnd() * h, r, r); }
+  } else if (id === 'ceramic') { const s = g.createLinearGradient(x, y, x + w * 0.6, y + h); s.addColorStop(0, COL.shine); s.addColorStop(0.5, COL[m.color]); g.fillStyle = s; dim(0.5); g.fillRect(x, y, w, h); }
+  g.globalAlpha = a;
+}
+function texture(g, x, y, w, h) {
+  skin(g, state.material, x, y, w, h);
+  if (state.blend) { g.globalAlpha = state.blend; skin(g, state.materialB, x, y, w, h); g.globalAlpha = 1; }
   if (state.object.kind === 'tube' || state.object.kind === 'bell') { // round bodies get a rounded shade
     const across = state.object.kind === 'tube' ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
     across.addColorStop(0, COL.shadow); across.addColorStop(0.35, 'transparent'); across.addColorStop(0.6, 'transparent'); across.addColorStop(1, COL.shadow);
@@ -804,7 +970,7 @@ function texture(g, x, y, w, h) {
 }
 function layer(w, h, d) { const c = document.createElement('canvas'); c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); const g = c.getContext('2d'); g.scale(d, d); g.translate(w / 2, h / 2); return [c, g]; }
 function getSprite(b) { // the object's picture, redrawn only when something about it changes
-  const d = devicePixelRatio || 1, key = [state.object.id, state.material, b.s.toFixed(1), d].join();
+  const d = devicePixelRatio || 1, key = [state.object.id, state.material, state.blend, state.blend && state.materialB, b.s.toFixed(1), d].join();
   if (sprite && sprite.key === key) return sprite;
   const w = b.s + 8, [cut, cg] = layer(w, w, d), [skin, sg] = layer(w, w, d), [edge, eg] = layer(w, w, d);
   silhouette(cg, state.object, b.s);
@@ -906,8 +1072,21 @@ function drawStage(now) {
     const x = b.cx + cursor.x * b.s, y = b.cy + cursor.y * b.s;
     for (const [c, w] of [[COL.bench, 5], [COL.text, 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - 12, y); g.lineTo(x + 12, y); g.moveTo(x, y - 12); g.lineTo(x, y + 12); g.stroke(); }
   }
+  if (finger) { // the damping finger at its real size
+    const x = b.cx + finger.x * b.s, y = b.cy + finger.y * b.s, q = Math.max(6, state.finger / state.size * b.s);
+    g.fillStyle = COL['phase-b']; g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.globalAlpha = 1;
+    for (const [c, w] of [[COL.bench, 5], [COL['phase-b'], 2.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); }
+  }
   for (const h of holds.values()) {
-    if (h.moved) continue;
+    if (h.on) { // scrape trail
+      while (h.trail.length && now - h.trail[0].t > 350) h.trail.shift();
+      for (const [c, extra] of [[COL.bench, 4], [COL.accent, 0]]) for (let i = 1; i < h.trail.length; i++) {
+        const p = h.trail[i - 1], q = h.trail[i], a = 1 - (now - q.t) / 350; if (a <= 0) continue;
+        g.globalAlpha = calm.matches ? 0.6 : a; g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = 2 + 8 * q.v + extra; g.beginPath(); g.moveTo(b.cx + p.x * b.s, b.cy + p.y * b.s); g.lineTo(b.cx + q.x * b.s, b.cy + q.y * b.s); g.stroke();
+      }
+      g.globalAlpha = 1; g.fillStyle = COL.hot; g.beginPath(); g.arc(b.cx + h.x * b.s, b.cy + h.y * b.s, 5, 0, 7); g.fill(); continue;
+    }
+    if (h.moved || h.act === 'scrape' || h.act === 'damp') continue;
     const x = b.cx + h.x * b.s, y = b.cy + h.y * b.s, f = forceFromHold(now - h.t);
     for (const [c, w] of [[COL.bench, 7], [f >= 1 ? COL.hot : COL.accent, 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 10 + 24 * f, 0, 7); g.stroke(); }
   }
@@ -940,36 +1119,83 @@ function drawSpec() {
   for (let i = 0; i < n; i++) {
     const x = i * bw + Math.min(1.5, bw * 0.15), w = Math.max(1, bw - Math.min(3, bw * 0.3));
     if (at) { const p = Math.min(1, Math.abs(model.shape(modes[i].k, at.x, at.y)) / 3); g.fillStyle = COL.line; g.fillRect(x, H - 6 - p * (H - 12), w, p * (H - 12)); }
-    const lv = Math.max(0, 1 + toDb(audio.levels[i] || 0) / 80); // -80 dB at the base
-    g.fillStyle = i === picked ? COL.text : COL.edge; g.fillRect(x, H - 4, w, 4);
-    if (lv > 0) { const h = Math.min(1, lv) * (H - 12); g.fillStyle = lv > 0.65 ? COL.hot : COL.accent; g.fillRect(x, H - 6 - h, w, h); }
+    const loud = heard(modes[i].k), lv = Math.max(0, 1 + toDb(audio.levels[modes[i].k] || 0) / 80); // -80 dB at the base
+    g.fillStyle = i === picked ? COL.text : COL.edge; if (loud) g.fillRect(x, H - 4, w, 4); else { g.strokeStyle = COL.edge; g.lineWidth = 1; g.strokeRect(x + 0.5, H - 3.5, Math.max(1, w - 1), 3); g.beginPath(); g.moveTo(x, 4); g.lineTo(x + w, 12); g.moveTo(x + w, 4); g.lineTo(x, 12); g.stroke(); }
+    if (lv > 0 && loud) { const h = Math.min(1, lv) * (H - 12); g.fillStyle = lv > 0.65 ? COL.hot : COL.accent; g.fillRect(x, H - 6 - h, w, h); }
     if (i === picked) { g.strokeStyle = COL.text; g.lineWidth = 1; g.strokeRect(x - 1, 1, w + 2, H - 2); }
   }
 }
 function describe() {
   const m = modes[picked];
-  $('modeinfo').textContent = m ? `Mode ${picked + 1}: ${hz(m.f)}, fades in ${(6.91 / m.sigma).toPrecision(2)} s` : `${modes.length} modes, hover to see each one`;
+  $('modeinfo').textContent = m ? `Mode ${picked + 1}: ${hz(m.f)}, fades in ${(6.91 / m.sigma).toPrecision(2)} s${heard(m.k) ? '' : ', muted'}. Click mutes, Shift+click solos` : `${modes.length} modes, hover to see each one`;
 }
 function frame(now) {
   queued = false;
-  if (audio.bank && audio.active) audio.bank.port.postMessage({ type: 'poll', rev: revOf(state) });
+  if (audio.bank && audio.active) send({ type: 'poll', model: idOf(state) });
   const busy = drawStage(now); drawSpec(); drawMeter(drawWave());
   if (audio.active || peakHold > -90 || busy) idle = 0; else idle++;
-  if (holds.size || ripples.length || idle < 20) kick();
+  if (holds.size || finger || ripples.length || idle < 20) kick();
 }
 function kick() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 
 /* ===================== UI ===================== */
+// ---- playing gestures
+let act = 'auto', finger = null, squeeze = false, gestures = 0;
+const ACTS = { auto: 'Auto', strike: 'Strike', scrape: 'Scrape', damp: 'Damp' };
+const ACT_HINTS = { auto: 'Click to strike, drag to scrape, hold the right button to damp.', strike: 'Click to strike, hold longer to hit harder.',
+  scrape: 'Drag to scrape. Faster is brighter. Hold F to press harder.', damp: 'Hold on the object to damp it, then let go.' };
+const pressure = e => squeeze ? 1 : e && e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : state.pressure;
+async function startScrape(h, x, y, e, keep = false) {
+  if (working) { say('Wait a moment, the object is still being worked out.'); return; }
+  h.act = 'scrape'; h.st = { ...state }; h.ms = objectModes(h.st); h.v = keep ? 0.3 : 0; h.on = true; show = null;
+  const ev = scrapeEvent(h.st, x, y, pressure(e), ++gestures, 0, keep); h.id = ev.id; h.x = x; h.y = y; h.trail = [];
+  if (!audio.bank) { try { await wakeAudio(); } catch { return; } if (!h.on) return; }
+  send(ev); if (keep) send({ type: 'move', id: h.id, speed: h.v, press: pressure() }); audio.active = 1; idle = 0; kick();
+}
+function moveScrape(h, at, e) {
+  const p = toObject(...at), dt = Math.max(1, e.timeStamp - h.last) / 1000;
+  if (!h.on) { h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp; if (p && h.act === 'scrape') startScrape(h, p.x, p.y, e); return; }
+  const inst = Math.hypot(at[0] - h.lx, at[1] - h.ly) / unit() / dt / FULL_SPEED; // hand speed on screen, not object size
+  h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
+  if (!p) { h.v = 0; send({ type: 'move', id: h.id, speed: 0, press: pressure(e) }); return; } // lifted off the edge
+  h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); send(moveEvent(h.st, h.ms, h.id, p.x, p.y, h.v, pressure(e)));
+}
+function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.on) { h.on = false; send({ type: 'release', id: h.id }); } return h; }
+function damp(by, x, y) { // press the damping finger at an object point, or move it
+  if (working) return; finger = { by, x, y }; show = null; send(dampEvent(state, x, y, 0, (a, b) => solid(state.object, a, b))); kick();
+}
+function undamp(by) { if (finger && (by === undefined || finger.by === by)) { finger = null; send({ type: 'damp' }); kick(); } }
+function letGo(keepStrikes) { for (const [k, h] of [...holds]) if (!(keepStrikes && !h.on && (h.act === 'auto' || h.act === 'strike'))) endHold(k); undamp(); }
+const point = at => { const b = box(); return [(at[0] - b.cx) / b.s, (at[1] - b.cy) / b.s]; };
+function rightButton(e, at) { // seen on every mouse event: a second button never sends its own pointerdown
+  if (e.pointerType !== 'mouse') return; const down = !!(e.buttons & 2);
+  if (down && (finger ? finger.by === 'right' : true)) damp('right', ...point(at)); else if (!down) undamp('right');
+}
+// ---- mode mute and solo, kept with the object
+const mutes = () => { const o = state.object, k = idOf(state); o.mutes = o.mutes || {}; return o.mutes[k] || (o.mutes[k] = { mute: new Set(), solo: new Set() }); };
+const heard = k => { const m = mutes(); return m.solo.size ? m.solo.has(k) : !m.mute.has(k); };
+function sendMutes() {
+  if (!state.model) return; const m = mutes(), any = m.mute.size || m.solo.size; state.mute = any ? Array.from({ length: 96 }, (_, k) => heard(k) ? 1 : 0) : null;
+  $('unmute').hidden = !any; send({ type: 'mute', model: idOf(state), vec: state.mute || new Array(96).fill(1) });
+}
+function toggleMode(i, solo) {
+  const m = modes[i]; if (!m || working) return; const set = mutes()[solo ? 'solo' : 'mute']; if (!set.delete(m.k)) set.add(m.k);
+  sendMutes(); describe(); idle = 0; kick();
+}
+
 const say = t => { $('status').textContent = t; };
-const HINTS = { play: 'Click to strike, hold longer to hit harder.', outline: 'Drag to draw a shape in one stroke, or click corner by corner.',
+const HINTS = { outline: 'Drag to draw a shape in one stroke, or click corner by corner.',
   hole: 'Drag a loop on the object to cut a hole, or click corner by corner.', scale: 'Drag away from the middle for larger and lower, towards it for smaller and higher.' };
+const hint = () => tool === 'play' ? ACT_HINTS[act] : HINTS[tool];
 function refresh() {
   modes = objectModes(state); if (picked >= modes.length) picked = -1;
   const mat = MATERIALS[state.material], body = modes.find(m => !(state.model.air && state.model.air[m.k])) || modes[0]; // the object, not the air in a tube
   $('hardO').textContent = (pulseSeconds(state, 0) * 1000).toFixed(1) + ' ms contact';
   $('sizeO').textContent = Math.round(state.size * 100) + '%'; $('widthO').textContent = Math.round(state.width * 100) + '%';
   $('driveO').textContent = (20 * Math.log10(state.drive)).toFixed(1) + ' dB'; $('countO').textContent = `up to ${state.count}`;
-  $('matinfo').textContent = modes.length ? `${mat.name} rings for about ${(6.91 / body.sigma).toPrecision(2)} s at ${hz(body.f)}.` : 'This object is too small to be heard.';
+  $('blendO').textContent = state.blend ? `${Math.round(state.blend * 100)}% ${MATERIALS[state.materialB].name}` : `all ${mat.name}`; $('pressO').textContent = Math.round(state.pressure * 100) + '%'; $('fingerO').textContent = Math.round(state.finger * 100) + '% of a plate';
+  $('delayO').textContent = state.delay.toFixed(1) + ' s'; $('timeO').textContent = state.time.toFixed(1) + ' s';
+  $('matinfo').textContent = modes.length ? `Rings for about ${(6.91 / body.sigma).toPrecision(2)} s at ${hz(body.f)}` + (state.morph ? `, turning into ${MATERIALS[state.materialB].name.toLowerCase()} at ${hz(body.f1)}.` : '.') : 'This object is too small to be heard.';
   for (const r of document.getElementsByName('shape')) r.checked = r.value === state.object.kind;
   undoable();
   describe(); idle = 0; kick();
@@ -980,10 +1206,10 @@ function cancelGesture() { // drops an unfinished stroke, corner run or scale dr
   draft = path = null; undoable(); return !!any;
 }
 function setTool(t) {
-  cancelGesture(); tool = t; holds.clear(); show = t === 'play' ? show : null; $('tools').hidden = t === 'play';
+  cancelGesture(); letGo(); tool = t; $('acts').hidden = t !== 'play'; show = t === 'play' ? show : null; $('tools').hidden = t === 'play';
   for (const r of document.getElementsByName('mode')) r.checked = r.value === (t === 'play' ? 'play' : 'draw');
   for (const r of document.getElementsByName('tool')) r.checked = r.value === t;
-  play.style.cursor = 'crosshair'; hover = null; say(HINTS[t]); idle = 0; kick();
+  play.style.cursor = 'crosshair'; hover = null; say(hint()); idle = 0; kick();
 }
 // ---- changing the object
 const history = [];
@@ -992,13 +1218,13 @@ function remember(s = snapshot()) { history.push(s); if (history.length > 50) hi
 function setSize(v) { state.size = Math.min(4, Math.max(0.25, v)); $('size').value = Math.round(Math.log2(state.size) * 12); }
 let waiting = null, turn = 0, good = null; // good: the last state that could be played
 async function useObject(o, message = '', t0 = performance.now()) { // makes o playable; sounds already ringing are left alone
-  const mine = ++turn, plate = state.plate, kind = o.kind, note = message ? message + ' ' : '', cache = o.models || (o.models = {});
-  const ready = m => { m.rev = `${o.id} ${plate}`; state.model = m; fields = new Map(); good = { object: o, size: state.size, plate }; working = false; refresh(); };
+  letGo(true); const mine = ++turn, plate = state.plate, kind = o.kind, note = message ? message + ' ' : '', cache = o.models || (o.models = {});
+  const ready = m => { m.rev = `${o.id} ${plate}`; state.model = m; fields = new Map(); good = { object: o, size: state.size, plate }; working = false; sendMutes(); refresh(); };
   const get = async N => cache[`${plate} ${N}`] || (cache[`${plate} ${N}`] = await solveObject(o, plate, N));
   if (pending) solveGrid.stop();
   if (state.object !== o) { show = null; picked = -1; } state.object = o; refining = false; idle = 0;
   if (plate && !o.holes.length && kind !== 'drawn' && kind !== 'shard') {
-    ready(analytic(kind)); say(message || (state.fine ? 'This starter is calculated exactly. Fine detail applies once you cut or draw.' : HINTS[tool])); show = { t: performance.now() };
+    ready(analytic(kind)); say(message || (state.fine ? 'This starter is calculated exactly. Fine detail applies once you cut or draw.' : hint())); show = { t: performance.now() };
   } else {
     if (!cache[`${plate} 48`]) { working = true; say('Working out how it rings…'); kick(); }
     try { const m = await get(48); if (mine !== turn) return; if (!(state.fine && cache[`${plate} 96`])) ready(m); }
@@ -1021,7 +1247,7 @@ async function useObject(o, message = '', t0 = performance.now()) { // makes o p
 solveGrid.stop = () => { worker.terminate(); worker = null; pending.reject(new Error('stopped')); pending = null; };
 function undo() {
   if (path && path.corners && path.pts.length > 1) { path.pts.pop(); say('Corner removed.'); kick(); return; }
-  if (cancelGesture()) { say(HINTS[tool]); kick(); return; }
+  if (cancelGesture()) { say(hint()); kick(); return; }
   const s = history.pop(); if (!s) return; setSize(s.size); undoable();
   if (s.object !== state.object) useObject(s.object, 'Undone.'); else { say('Undone.'); refresh(); }
 }
@@ -1049,12 +1275,19 @@ for (const [id, m] of Object.entries(MATERIALS)) {
 for (const [id, s] of Object.entries(STARTERS)) {
   const l = document.createElement('label'); l.className = 'pick'; l.innerHTML = `<input type="radio" name="shape" value="${id}"><span>${s.name}</span>`; $('starters').append(l);
 }
+for (const [id, m] of Object.entries(MATERIALS)) $('matB').append(new Option(m.name, id, false, id === state.materialB));
+for (const [id, m] of Object.entries(ROOMS)) { const l = document.createElement('label'); l.className = 'pick'; l.innerHTML = `<input type="radio" name="room" value="${id}"${id === 'none' ? ' checked' : ''}><span>${m.name}</span>`; $('rooms').append(l); }
+for (const [id, n] of Object.entries(ACTS)) { const l = document.createElement('label'); l.className = 'pick'; l.innerHTML = `<input type="radio" name="act" value="${id}"${id === 'auto' ? ' checked' : ''}><span>${n}</span>`; $('acts').append(l); }
 document.querySelector(`[name=material][value=${state.material}]`).checked = true;
 function starter(kind) { remember(); if (tool !== 'play') setTool('play'); setSize(1); useObject(makeObject(kind, STARTERS[kind].outline, []).object); }
 document.addEventListener('change', e => {
   const { name, value } = e.target;
   if (name === 'shape') starter(value);
   else if (name === 'material') { state.material = value; refresh(); }
+  else if (name === 'act') { letGo(); act = value; say(hint()); }
+  else if (name === 'room') { state.room = value; if (audio.setRoom) audio.setRoom(value); }
+  else if (e.target.id === 'matB') { state.materialB = value; refresh(); }
+  else if (e.target.id === 'morph') { state.morph = e.target.checked; $('delay').disabled = $('time').disabled = !state.morph; refresh(); }
   else if (name === 'mode') setTool(value === 'play' ? 'play' : 'outline');
   else if (name === 'tool') setTool(value);
   else if (name === 'surface') { state.plate = value === 'plate'; useObject(state.object); }
@@ -1064,11 +1297,11 @@ document.addEventListener('change', e => {
 $('starters').addEventListener('click', e => { if (e.target.name === 'shape' && e.target.value === state.object.kind && (state.object.holes.length || state.size !== 1)) starter(e.target.value); });
 $('undo').addEventListener('click', undo);
 function readSliders() {
-  state.hardness = $('hard').value / 100; state.width = $('width').value / 100; state.count = +$('count').value;
+  state.hardness = $('hard').value / 100; state.width = $('width').value / 100; state.count = +$('count').value; state.blend = $('blend').value / 100; state.pressure = $('press').value / 100; state.finger = $('finger').value / 100; state.delay = $('delay').value / 10; state.time = $('time').value / 10;
   state.drive = Math.pow(10, $('drive').value / 100); if (audio.bank) audio.bank.port.postMessage({ type: 'drive', value: state.drive });
   refresh();
 }
-for (const id of ['hard', 'width', 'drive', 'count']) $(id).addEventListener('input', readSliders);
+for (const id of ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time']) $(id).addEventListener('input', readSliders);
 let sizeFrom = null;
 $('size').addEventListener('input', () => { sizeFrom = sizeFrom || snapshot(); state.size = Math.pow(2, $('size').value / 12); refresh(); });
 $('size').addEventListener('change', () => { if (sizeFrom) remember(sizeFrom); sizeFrom = null; refresh(); });
@@ -1084,19 +1317,23 @@ function corner(p) {
   undoable(); kick();
 }
 play.addEventListener('pointerdown', e => {
+  const at = [e.offsetX, e.offsetY];
+  if (tool === 'play' && e.button === 2) { play.setPointerCapture(e.pointerId); wakeAudio().catch(() => {}); rightButton(e, at); return; }
   if (e.button || draft || scaling) return; // one pointer draws at a time
-  const at = [e.offsetX, e.offsetY]; cursor.show = false; play.setPointerCapture(e.pointerId);
+  cursor.show = false; play.setPointerCapture(e.pointerId);
   if (tool === 'scale') { const b = box(); scaling = { id: e.pointerId, from: snapshot(), d: Math.max(20, Math.hypot(at[0] - b.cx, at[1] - b.cy)) }; return; }
   if (tool !== 'play') { draft = { id: e.pointerId, pts: [at], slop: e.pointerType === 'touch' ? 10 : 6 }; return; }
-  const p = toObject(...at); if (!p) { kick(); return; }
-  wakeAudio().catch(() => {});
-  holds.set(e.pointerId, { ...p, t: e.timeStamp, px: at[0], py: at[1], slop: e.pointerType === 'touch' ? 10 : 6 }); kick();
+  if (act === 'damp') { wakeAudio().catch(() => {}); holds.set(e.pointerId, { act: 'damp', t: e.timeStamp }); damp(e.pointerId, ...point(at)); return; }
+  const p = toObject(...at), h = { ...(p || {}), act, t: e.timeStamp, last: e.timeStamp, px: at[0], py: at[1], lx: at[0], ly: at[1], slop: e.pointerType === 'touch' ? 10 : 6 }; if (!p && act !== 'scrape') { kick(); return; }
+  wakeAudio().catch(() => {}); holds.set(e.pointerId, h); if (act === 'scrape' && p) startScrape(h, p.x, p.y, e); kick();
 });
 play.addEventListener('pointermove', e => {
   const at = [e.offsetX, e.offsetY]; idle = 0;
   if (tool === 'play') {
     hover = toObject(...at); play.style.cursor = hover ? 'crosshair' : 'not-allowed';
-    const h = holds.get(e.pointerId); if (h && Math.hypot(at[0] - h.px, at[1] - h.py) > h.slop) h.moved = true;
+    rightButton(e, at); const h = holds.get(e.pointerId);
+    if (h && h.act === 'auto' && Math.hypot(at[0] - h.px, at[1] - h.py) > h.slop) h.act = 'scrape'; // a drag: no strike will follow
+    if (h && h.act === 'damp') { if (finger && finger.by === e.pointerId) damp(e.pointerId, ...point(at)); } else if (h && h.act === 'scrape') moveScrape(h, at, e);
     if (h && e.pointerType === 'mouse' && !(e.buttons & 1)) release(e); // left button let go while another is held
   } else if ((scaling || draft) && (scaling || draft).id === e.pointerId && e.pointerType === 'mouse' && !(e.buttons & 1)) finish(e);
   else if (scaling) {
@@ -1111,23 +1348,23 @@ play.addEventListener('pointermove', e => {
   kick();
 });
 function release(e) {
-  const h = holds.get(e.pointerId); holds.delete(e.pointerId);
-  if (h && !h.moved) { audio.upAt = e.timeStamp; hit(h.x, h.y, forceFromHold(e.timeStamp - h.t)); } else kick();
+  const h = endHold(e.pointerId); undamp(e.pointerId);
+  if (h && (h.act === 'auto' || h.act === 'strike')) { audio.upAt = e.timeStamp; hit(h.x, h.y, forceFromHold(e.timeStamp - h.t)); } else kick();
 }
 function hit(x, y, force) { if (working) waiting = { x, y, force }; else { show = null; strike(x, y, force); } }
 function finish(e) { // ends the drawing or scaling pointer
   if (scaling && scaling.id === e.pointerId) { const f = scaling.from; scaling = null; if (f.size !== state.size) remember(f); refresh(); }
   else if (draft && draft.id === e.pointerId) { const d = draft; draft = null; if (d.drag) { path = null; if (!commit(d.pts)) undoable(); } else corner(d.pts[0]); }
 }
-play.addEventListener('pointerup', e => { if (tool === 'play') release(e); else finish(e); });
+play.addEventListener('pointerup', e => { if (tool === 'play') { rightButton(e, [e.offsetX, e.offsetY]); if (e.pointerType !== 'mouse' || !(e.buttons & 1)) release(e); } else finish(e); });
 play.addEventListener('pointercancel', e => {
-  holds.delete(e.pointerId); if ((scaling || draft || {}).id === e.pointerId) { const corners = path && path.corners ? path : null; cancelGesture(); path = corners; undoable(); } kick();
+  endHold(e.pointerId); undamp(e.pointerId); undamp('right'); if ((scaling || draft || {}).id === e.pointerId) { const corners = path && path.corners ? path : null; cancelGesture(); path = corners; undoable(); } kick();
 });
-play.addEventListener('contextmenu', e => e.preventDefault()); // the right button is a playing gesture later on
+play.addEventListener('contextmenu', e => e.preventDefault()); // the right button is the damping finger
 play.addEventListener('pointerleave', () => { hover = null; idle = 0; kick(); });
 // ---- keyboard
 play.addEventListener('focus', () => { if (play.matches(':focus-visible')) { cursor.show = true; kick(); } });
-play.addEventListener('blur', () => { cursor.show = false; holds.delete('key'); kick(); });
+play.addEventListener('blur', () => { cursor.show = false; endHold('key'); undamp('key'); kick(); });
 play.addEventListener('keydown', e => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (d && tool === 'scale') { e.preventDefault(); const from = snapshot(); setSize(state.size * Math.pow(2, (d[0] - d[1]) / 12)); if (!e.repeat && from.size !== state.size) remember(from); refresh(); }
@@ -1135,32 +1372,42 @@ play.addEventListener('keydown', e => {
     e.preventDefault(); const s = e.shiftKey ? 0.1 : 0.02, b = box(), X = play.clientWidth / 2 / b.s, Y = play.clientHeight / 2 / b.s, lim = (v, m) => Math.max(-m, Math.min(m, v));
     cursor.x = lim(cursor.x + d[0] * s, tool === 'play' ? 0.5 : X); cursor.y = lim(cursor.y + d[1] * s, tool === 'play' ? 0.5 : Y); cursor.show = true; hover = null;
     if (path) path.at = [b.cx + cursor.x * b.s, b.cy + cursor.y * b.s]; idle = 0; kick();
+    const h = holds.get('key'), on = tool === 'play' && solid(state.object, cursor.x, cursor.y); if (h && h.on && on) { h.x = cursor.x; h.y = cursor.y; send(moveEvent(h.st, h.ms, h.id, h.x, h.y, h.v, pressure())); }
+    if (finger && finger.by === 'key') damp('key', cursor.x, cursor.y);
   } else if (e.key === 'Enter') {
     e.preventDefault(); if (e.repeat || holds.has('key') || tool === 'scale') return; cursor.show = true;
     if (tool !== 'play') { const b = box(); corner([b.cx + cursor.x * b.s, b.cy + cursor.y * b.s]); return; }
     if (!solid(state.object, cursor.x, cursor.y)) { say('That point is off the object. Move with the arrow keys.'); return; }
-    wakeAudio().catch(() => {}); holds.set('key', { x: cursor.x, y: cursor.y, t: performance.now() }); kick();
+    wakeAudio().catch(() => {}); const h = { act, x: cursor.x, y: cursor.y, t: performance.now() }; holds.set('key', h);
+    if (act === 'scrape') startScrape(h, h.x, h.y, null, true); else if (act === 'damp') damp('key', h.x, h.y); kick();
   }
 });
 play.addEventListener('keyup', e => {
-  if (e.key !== 'Enter') return; const h = holds.get('key'); holds.delete('key');
-  if (h) hit(h.x, h.y, forceFromHold(performance.now() - h.t));
+  if (e.key !== 'Enter') return; const h = endHold('key'); undamp('key');
+  if (h && (h.act === 'auto' || h.act === 'strike')) hit(h.x, h.y, forceFromHold(performance.now() - h.t));
 });
+function squeezeTo(on) { if (squeeze === on) return; squeeze = on; for (const h of holds.values()) if (h.on) send({ type: 'move', id: h.id, speed: h.v, press: pressure() }); }
+document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'f') squeezeTo(false); });
+window.addEventListener('blur', () => { squeezeTo(false); letGo(); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (cancelGesture()) say(HINTS[tool]); silence(); }
+  if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'SELECT') squeezeTo(true);
+  if (e.key === 'Escape') { if (cancelGesture()) say(hint()); silence(); }
   else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
 });
 spec.addEventListener('pointermove', e => { picked = Math.max(0, Math.min(modes.length - 1, Math.floor(e.offsetX / spec.clientWidth * modes.length))); describe(); idle = 0; kick(); });
+spec.addEventListener('click', e => toggleMode(Math.max(0, Math.min(modes.length - 1, Math.floor(e.offsetX / spec.clientWidth * modes.length))), e.shiftKey));
+$('unmute').addEventListener('click', () => { const m = mutes(); m.mute.clear(); m.solo.clear(); sendMutes(); describe(); idle = 0; kick(); });
 spec.addEventListener('pointerleave', () => { picked = -1; describe(); idle = 0; kick(); });
 spec.addEventListener('blur', () => { picked = -1; describe(); kick(); });
 spec.addEventListener('keydown', e => {
+  const mk = e.key.toLowerCase(); if ((mk === 'm' || mk === 's') && !e.ctrlKey && !e.metaKey) { toggleMode(picked, mk === 's'); return; }
   const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return;
   e.preventDefault(); picked = Math.max(0, Math.min(modes.length - 1, picked + d)); describe(); idle = 0; kick();
 });
 new ResizeObserver(() => { idle = 0; kick(); }).observe(document.body);
 state.object = makeObject('plate', STARTERS.plate.outline, []).object; state.model = MODELS.plate; state.model.rev = `${state.object.id} true`; good = { object: state.object, size: 1, plate: true };
 readSliders(); setTool('play');
-window.strikeLab = { render, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
+window.strikeLab = { render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get finger() { return finger; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
   STARTERS, analytic, makeObject, solveObject, useObject, field, unit, get show() { return show; }, get working() { return working; }, get refining() { return refining; }, breakSolver() { solveGrid = () => Promise.reject(new Error('test failure')); solveGrid.stop = () => {}; } };
 </script>
 </body>

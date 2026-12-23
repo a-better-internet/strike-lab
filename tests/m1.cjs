@@ -32,7 +32,7 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
   await page.mouse.click(pos.x - 20, pos.y - 20);
   await page.mouse.move(pos.x + 60, pos.y + 60); await page.mouse.down(); await page.mouse.move(pos.x + 90, pos.y + 60); await page.mouse.up(); await page.waitForTimeout(150);
   await page.evaluate(() => strikeLab.audio.bank.port.postMessage({ type: 'poll' })); await page.waitForTimeout(80);
-  check('outside click and drag make no strike', before === await page.evaluate(() => strikeLab.audio.last.lastStart), '');
+  check('outside click is silent and a drag scrapes, no strike', await page.evaluate(() => strikeLab.audio.last.kind) === 'scrape', ''); await page.keyboard.press('Escape');
   await page.mouse.move(pos.x + 60, pos.y + 60); await page.mouse.down(); await page.mouse.down({ button: 'right' }); await page.mouse.up(); await page.mouse.up({ button: 'right' }); await page.waitForTimeout(150);
   check('left release while right is held still strikes', await page.evaluate(() => strikeLab.audio.last.lastStart) > before, ''); await page.keyboard.press('Escape');
   await page.focus('#play'); await page.keyboard.press('ArrowLeft'); await page.keyboard.down('Enter'); await page.waitForTimeout(350);
@@ -88,7 +88,7 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
       const corr = async w => { const [l, r] = await S.render({ ...st, width: w }, [{ x: sp[0], y: sp[1], force: .5 }], .5); let q = 0; for (let i = 0; i < l.length; i++) q += l[i] * r[i]; return q / Math.sqrt(en(l) * en(r)); };
       o.st[key] = [await corr(1), await corr(.8), await corr(.2)];
       o.lean[key] = []; for (const x of [-.45, 0, .45]) { const [l, r] = await S.render(st, [{ x, y: shape === 'bar' ? 0 : .03, force: .5 }], .5, true); o.lean[key].push(10 * Math.log10(en(r) / en(l))); }
-      for (const x of [-.5, -.2, 0, .5]) { const e = S.strikeEvent(st, x, .1, 1); for (let k = 0; k < e.c.length; k++) { const p = Math.sqrt((e.lr[k] ** 2 + e.li[k] ** 2 + e.rr[k] ** 2 + e.ri[k] ** 2) / 2), m = Math.hypot(e.lr[k] + e.rr[k], e.li[k] + e.ri[k]) / 2; o.mono = Math.min(o.mono, db(m / p)); } }
+      for (const x of [-.5, -.2, 0, .5]) { const e = S.strikeEvent(st, x, .1, 1); for (let k = 0; k < e.g.length; k++) { const p = Math.sqrt((e.lr[k] ** 2 + e.li[k] ** 2 + e.rr[k] ** 2 + e.ri[k] ** 2) / 2), m = Math.hypot(e.lr[k] + e.rr[k], e.li[k] + e.ri[k]) / 2; o.mono = Math.min(o.mono, db(m / p)); } }
     }
     let t1 = performance.now(); const sq = S.plateModel(1, 64); o.ritz = performance.now() - t1; o.square = sq.omega.slice(0, 6);
     const fine = S.plateModel(.78, 96, 26).omega; o.conv = Math.max(...S.MODELS.plate.omega.map((w, i) => Math.abs(w / fine[i] - 1)));
@@ -119,7 +119,7 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
     return { worst, unlabelled: [...document.querySelectorAll('input')].filter(i => !i.labels.length).length }; });
   check('39 contrast and labels', a11y.worst >= 4.5 && !a11y.unlabelled, 'lowest contrast ' + a11y.worst.toFixed(1));
   const seen = new Set(); let ring = true; await page.evaluate(() => { document.activeElement.blur(); });
-  for (let i = 0; i < 18; i++) { await page.keyboard.press('Tab'); const r = await page.evaluate(() => { const e = document.activeElement; if (e === document.body) return null; const t = e.type === 'radio' ? e.nextElementSibling : e; return [e.id || e.name, getComputedStyle(t).outlineStyle !== 'none']; }); if (r) { seen.add(r[0]); ring = ring && r[1]; } }
+  for (let i = 0; i < 30; i++) { await page.keyboard.press('Tab'); const r = await page.evaluate(() => { const e = document.activeElement; if (e === document.body) return null; const t = e.type === 'radio' ? e.nextElementSibling : e; return [e.id || e.name, getComputedStyle(t).outlineStyle !== 'none']; }); if (r) { seen.add(r[0]); ring = ring && r[1]; } }
   check('39 tab order and focus ring', ['shape', 'mode', 'play', 'material', 'hard', 'size', 'width', 'drive', 'count', 'surface', 'grid', 'spec'].every(k => seen.has(k)) && ring, [...seen].join(' '));
   check('40 no Math.random, no network', !/Math\.random/.test(fs.readFileSync(file, 'utf8')) && !reqs.length, '');
   for (const [w, h] of [[1440, 900], [1280, 720]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);

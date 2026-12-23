@@ -1,8 +1,8 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1 and M2 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18 and 52 and the laptop timing check 48 are still open.
+Progress: M1, M2 and M3 built. M2 was built early at the user's request, because drawing is critical to the instrument.
+Listening checks 9, 18, 25 and 52, the laptop timing check 48 and the real touch and trackpad check 24 are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -58,6 +58,7 @@ a huge steel hit that morphs into stone; creaking wood scrapes; bowed-metal dron
 - With the envelope off, the slider sets a fixed blend. With it on, the slider sets the starting blend and the
   envelope moves from there to B. Its clock starts at the strike, or at release for scrapes, bows and rolls [P].
 - Blends interpolate log frequency, log alpha and log beta; detune interpolates linearly [P].
+- Blend and morph settings apply to the next gesture; a sound already ringing keeps the morph it started with [P].
 - Morphing changes the pitch and the decay of sound still ringing. It cannot restore energy: steel to stone
   shortens the tail from that point on. The delay control exists for this reason [P].
 
@@ -97,10 +98,14 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   Damp. A right press under 200 ms is therefore Roll, and a longer one is Damp. Damping ramps in
   after 70 ms, so a tap does not choke ringing sound. A sustained roll by mouse or trackpad uses the Roll tool [P].
 - **Two-finger tap on touch:** both fingers down within 80 ms and neither moving more than 10 px [P].
-- **Damping finger:** mode strength is averaged over the finger's radius; a larger finger damps harder and reaches more modes [P].
+- **Damping finger:** mode strength is averaged over the finger's radius; a larger finger damps harder and reaches more modes.
+  Sounds left from a previous object are damped evenly, because the finger has no position on them [P].
+- **Scrape speed** is the hand's speed on the canvas, in plate lengths per second; 3 is full speed. Holding still fades
+  the scrape out; leaving the object lifts the contact until the drag returns [P].
+- A scrape already under way, once released, keeps ringing and starts its morph clock [P].
 - **The gesture is fixed at pointer down.** Releasing Shift mid-drag does not turn a bow into a scrape [P].
 - **Tool selector:** Auto, Strike, Scrape, Bow, Damp, Roll. Touch has no Shift or right button. Auto follows
-  the table [P].
+  the table. Bow and Roll appear with M5 [P].
 - **Pressure:** pen pressure when the device reports it. Mice report a constant 0.5, and many touch screens
   report nothing useful, so a slider sets the base pressure and holding **F** ramps it to maximum
   [B: "modifier key"; choice P]. Alt is avoided because operating systems use it with Shift and with dragging.
@@ -156,7 +161,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 12 | Own limiter, in a second worklet node after the room, ceiling -1 dBFS | The built-in compressor is not a true limiter and can differ by browser | P |
 | 13 | Solver starts from a fixed seed and uses a block method | Symmetric shapes have paired modes that must be found, in the same form, every time | P |
 | 14 | Material pitch and damping are tuned for character | Steel, aluminium and glass carry sound at nearly the same speed, and real rubber would fall below hearing | B (section 7), detail P |
-| 15 | Mode bars: click mutes, Shift+click solos. This state is part of the object and of exports | Brief says "mutes or solos" without saying how | B, detail P |
+| 15 | Mode bars: click mutes, Shift+click solos; M and S do the same from the keyboard. This state is part of the object and of exports | Brief says "mutes or solos" without saying how | B, detail P |
 | 16 | A variation re-performs the whole take | Covers scrapes and bows as well as hits; for clinks, record one hit | P |
 | 17 | Material strip in the right column | The brief says both beneath the canvas (section 3) and right column (section 5); this leaves the canvas more height | B, resolves conflict |
 | 18 | Poisson's ratio 0.3 for all materials | Free-plate ratios depend on it; one value means material changes never need a new solve | P |
@@ -164,6 +169,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 20 | Dry stereo comes from the object: two virtual contact mics give each mode its own balance and phase (5.4) | Space without reverb. Avoids delays and per-ear detuning, which colour or beat when summed to mono | U, method P |
 | 21 | Size slider moved from M2 to M1 | Glass needs to be small to clink; without size the M1 listening check would be unfair | P |
 | 22 | M1 plate is calculated in the page (Rayleigh-Ritz with Legendre polynomials), not a stored table | Accurate for rectangles, any proportions, no table to maintain | P |
+| 23 | Escape empties the room as well as the bank | "Silences everything" must include a hall tail | P |
 
 ## 5. Audio engine
 
@@ -285,11 +291,12 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 43. (A) Small room and hall lengthen the tail, hall more. Every room setting, including None, is stereo.
 44. (A) Muting or soloing a mode changes live sound, and the same mute state applies in export (checked at M4).
 45. (A) A larger damping finger measurably damps more modes.
-46. (A) Two taps 150 ms apart on touch are two strikes; two fingers within 80 ms are a roll.
+46. (A) Two taps 150 ms apart on touch are two strikes. The other half, two fingers within 80 ms are a roll, is checked at M5, where rolls are built.
+53. (A) Escape silences a hall tail, and the hall works again on the next hit.
 19. (A) Movement at the 6 px threshold gives strike or scrape as specified, never both.
-20. (A) Scrape level and centroid rise with speed over 5 steps. During a sudden speed change, the largest
+20. (A) Scrape level and centroid rise with speed over 5 steps, over the same stretch of the object. During a sudden speed change, the largest
     sample-to-sample step is no more than 1.5 times the largest at the faster steady speed.
-21. (A) A material morph leaves artefacts at least 80 dB below peak on a single-mode test.
+21. (A) A material morph leaves artefacts at least 80 dB below peak on a single-mode test, measured above the range of the glide.
 22. (A) Damping at a point shortens modes in proportion to their strength there. It works with the left button also held.
 23. (A) All 10 materials differ pairwise by at least 5% in pitch or 20% in decay at 200 Hz or 5 kHz, and their lowest mode is audible (above 40 Hz) on the default plate.
 24. (M) Every gesture works on touch through the tool selector, and with a trackpad.
