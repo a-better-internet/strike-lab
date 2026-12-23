@@ -41,7 +41,7 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 .seg .pick+.pick{margin-left:-1px}
 #bar{position:absolute;z-index:1;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;pointer-events:none}
 #bar>*{pointer-events:auto;flex:none}
-#bar #status{flex:1 1 220px;min-width:0;pointer-events:none;margin:0;color:var(--text)}
+#bar #status{flex:1 1 100%;min-width:0;pointer-events:none;margin:0;color:var(--text)}
 #tools[hidden],#acts[hidden],#unmute[hidden]{display:none}
 #undo,.btn{font:inherit;color:var(--text);padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer}
 #undo:hover,.btn:hover{border-color:var(--edge)}
@@ -53,6 +53,7 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 #side[hidden],#side2[hidden],.btn[hidden],progress[hidden],.trim[hidden]{display:none}
 #side,#side2{grid-area:side;padding:12px 24px;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:10px}
 #side legend{margin-bottom:5px}
+#side .seg .pick span{padding-left:11px;padding-right:11px}
 #side2{gap:26px}
 #side2 p{margin:10px 0 0}
 .quiet{color:var(--muted)}
@@ -112,6 +113,7 @@ input:disabled{opacity:.45}
   #bar{position:static;flex-wrap:wrap;gap:8px}
   #play{position:relative;flex:none;height:46vh;min-height:300px}
   #bar #status{flex-basis:100%}
+  @media(max-width:480px){#acts .pick span{padding-left:9px;padding-right:9px}}
   .starters{flex:0 1 auto;flex-wrap:wrap}
   #side{border-left:0;overflow:visible}
   #strip{height:auto;grid-template:none/minmax(0,1fr)}
@@ -140,12 +142,13 @@ input:disabled{opacity:.45}
       <label class="pick"><input type="radio" name="tool" value="outline" checked><span>Outline</span></label>
       <label class="pick"><input type="radio" name="tool" value="hole"><span>Cut hole</span></label>
       <label class="pick"><input type="radio" name="tool" value="scale"><span>Scale</span></label></fieldset>
-    <fieldset class="seg" id="acts"><legend class="sr">Playing gesture</legend></fieldset>
     <button id="undo" type="button" disabled>Undo</button>
+    <fieldset class="seg" id="acts"><legend class="sr">Playing gesture</legend></fieldset>
+    <button id="holdbow" class="btn" type="button" aria-pressed="false">Hold bow</button>
     <p id="status" role="status"></p>
   </div>
   <canvas id="play" tabindex="0" role="application"
-    aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape or damp when that gesture is chosen. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
+    aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape, bow, damp or roll when that gesture is chosen. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
   <p class="keys">Keys: arrows, Enter, F to press harder, R to record, Escape to silence</p>
 </main>
 <aside id="side" aria-label="Sound controls">
@@ -168,7 +171,7 @@ input:disabled{opacity:.45}
       <input id="hard" type="range" min="0" max="100" value="62"></div>
     <div class="ctl"><label for="size">Object size <output id="sizeO" for="size"></output></label>
       <input id="size" type="range" min="-24" max="24" value="0"></div>
-    <div class="ctl"><label for="press">Scrape pressure <output id="pressO" for="press"></output></label>
+    <div class="ctl"><label for="press">Pressure <output id="pressO" for="press"></output></label>
       <input id="press" type="range" min="0" max="100" value="35"></div>
     <div class="ctl"><label for="finger">Damping finger <output id="fingerO" for="finger"></output></label>
       <input id="finger" type="range" min="2" max="25" value="8"></div>
@@ -178,15 +181,19 @@ input:disabled{opacity:.45}
       <input id="drive" type="range" min="0" max="100" value="0"></div>
     <div class="ctl"><label for="count">Mode count <output id="countO" for="count"></output></label>
       <input id="count" type="range" min="48" max="96" step="16" value="64"></div>
-    <fieldset><legend>Shape detail</legend><div class="seg">
-      <label class="pick"><input type="radio" name="grid" value="standard" checked><span>Standard</span></label>
-      <label class="pick"><input type="radio" name="grid" value="fine"><span>Fine</span></label></div></fieldset>
+    <div class="twin">
+      <div class="ctl"><label for="rollrate">Roll rate <output id="rollrateO" for="rollrate"></output></label><input id="rollrate" type="range" min="5" max="40" value="18"></div>
+      <div class="ctl"><label for="rolltime">Length <output id="rolltimeO" for="rolltime"></output></label><input id="rolltime" type="range" min="1" max="30" value="8" aria-label="Roll length"></div>
+    </div>
   </div>
   <div class="pair">
     <fieldset><legend>Room</legend><div class="seg" id="rooms"></div></fieldset>
     <fieldset><legend>Behaves like</legend><div class="seg">
       <label class="pick"><input type="radio" name="surface" value="plate" checked><span>Plate</span></label>
       <label class="pick"><input type="radio" name="surface" value="membrane"><span>Membrane</span></label></div></fieldset>
+    <fieldset><legend>Shape detail</legend><div class="seg">
+      <label class="pick"><input type="radio" name="grid" value="standard" checked><span>Standard</span></label>
+      <label class="pick"><input type="radio" name="grid" value="fine"><span>Fine</span></label></div></fieldset>
   </div>
 </aside>
 <aside id="side2" aria-label="Variations and presets" hidden>
@@ -223,7 +230,7 @@ input:disabled{opacity:.45}
 
 <!-- ===================== DSP (audio thread; shared by live and offline) ===================== -->
 <script type="text/plain" id="dsp">
-const MAXM = 96, VOICES = 8, SLOTS = 12, CULL = Math.pow(10, -90 / 20), TAU = 2 * Math.PI;
+const MAXM = 96, VOICES = 8, SLOTS = 12, CULL = Math.pow(10, -90 / 20), TAU = 2 * Math.PI, BOW_LEVEL = 0.4;
 class Voice {
   constructor() {
     const a = () => new Float64Array(MAXM);
@@ -231,7 +238,7 @@ class Voice {
     this.l0 = a(); this.l1 = a(); this.fix = a(); this.sig = a();
     this.g = a(); this.lr = a(); this.li = a(); this.rr = a(); this.ri = a();        // now
     this.tg = a(); this.tlr = a(); this.tli = a(); this.trr = a(); this.tri = a();   // where they are heading
-    this.mu = a().fill(1);
+    this.mu = a().fill(1); this.bc = a();                                           // mutes; how firmly the bow holds each mode
     this.k = new Int32Array(MAXM); this.idx = new Int32Array(MAXM);
     this.on = false; this.n = 0; this.held = false; this.fade = -1; this.energy = 0; this.moving = 0;
   }
@@ -245,7 +252,8 @@ class Voice {
     this.morph = e.morph; this.delay = e.delay; this.time = e.time; this.clock = 0; this.u = -1; this.damped = false;
     this.aim(e); this.g.set(this.tg); this.top = 0; this.fresh = true; this.moving = 0;
     this.id = e.id; this.rev = e.rev; this.model = e.model; this.n = m; this.len = e.len || 0; this.pos = 0; this.fade = -1; this.energy = 1e9; this.on = true;
-    this.held = e.type === 'scrape'; this.scrape = this.held; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
+    this.bow = e.type === 'bow'; this.roll = e.type === 'roll'; this.held = e.type !== 'strike'; this.scrape = this.bow || e.type === 'scrape'; this.lag = this.bow ? 0.05 : 0.014; this.fine = true;
+    this.gap = e.gap || 0; this.burst = Math.max(1, Math.round(e.burst / e.gap)) || 0; this.hits = 0; this.due = 0; this.hitPos = this.hitLen = 0; this.hitAmp = 0; this.alts = e.alts || null; this.fast = 0; this.lift = this.liftT = 1; this.ups = e.ups || 0; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
     this.rng = (e.seed | 0) || 1; this.y1 = this.y2 = this.z = this.dc = 0; this.noise = e.noise || 0; this.grit = e.grit || 0;
   }
   rnd() { let x = this.rng; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.rng = x; return (x >>> 0) / 4294967296; }
@@ -258,7 +266,7 @@ class Bank extends AudioWorkletProcessor {
     this.q = p.events || []; this.qi = 0;
     this.raw = !!p.raw; this.fadeLen = Math.round(sampleRate * 0.005);
     this.drive = this.driveT = p.drive || 1;
-    this.L = a(); this.R = a(); this.F = a();
+    this.L = a(); this.R = a(); this.F = a(); this.W = new Float64Array(MAXM);
     this.damp = new Float64Array(MAXM); this.dampT = new Float64Array(MAXM); this.dampModel = null; this.dampWait = 0; this.dampOn = false; this.dampAny = false; this.dampMean = 0;
     this.mute = new Float64Array(MAXM).fill(1); this.muteModel = null; this.dampN = MAXM;
     if (p.mute) { this.handle({ type: 'mute', ...p.mute }, 0); }
@@ -284,9 +292,9 @@ class Bank extends AudioWorkletProcessor {
   }
   find(id) { for (let i = 0; i < SLOTS; i++) if (this.v[i].on && this.v[i].id === id && this.v[i].fade < 0) return this.v[i]; return null; }
   handle(e, offset) {
-    if (e.type === 'strike' || e.type === 'scrape') this.begin(e, offset);
-    else if (e.type === 'move') { const v = this.find(e.id); if (v && v.held) { if (e.g) v.aim(e); if (e.speed !== undefined) { v.speedT = e.speed; v.still = 0; } v.pressT = e.press; v.moving = Math.round(0.12 * sampleRate); } }
-    else if (e.type === 'release') { const v = this.find(e.id); if (v) { v.held = false; v.speedT = 0; } }
+    if (e.type === 'strike' || e.type === 'scrape' || e.type === 'bow' || e.type === 'roll') this.begin(e, offset);
+    else if (e.type === 'move') { const v = this.find(e.id); if (v && v.held) { if (e.g) v.aim(e); if (e.alts) v.alts = e.alts; if (e.keep) v.keep = true; v.liftT = e.lift ? 0 : 1; if (e.speed !== undefined) { v.speedT = e.speed; v.still = 0; } v.pressT = e.press; v.moving = Math.round(0.12 * sampleRate); } }
+    else if (e.type === 'release') { const v = this.find(e.id); if (v) { v.held = false; if (v.bow) v.liftT = 0; else v.speedT = 0; } }
     else if (e.type === 'damp') {
       if (e.vec) { this.dampModel = e.model; this.dampN = e.modes; for (let k = 0; k < MAXM; k++) this.dampT[k] = e.vec[k] || 0; if (!this.dampOn) this.dampWait = Math.round(0.07 * sampleRate); this.dampOn = true; this.dampAny = true;
         if (e.now) { let sum = 0; this.dampWait = 0; for (let k = 0; k < MAXM; k++) sum += this.damp[k] = this.dampT[k]; this.dampMean = sum / this.dampN; } } // already pressed when the take began
@@ -326,8 +334,8 @@ class Bank extends AudioWorkletProcessor {
   // Scrape force: random bumps whose rate and brightness follow speed, plus sparse micro-impacts for grit.
   friction(v, F, N) {
     v.still += N; if (!v.keep && v.still > 0.06 * sampleRate) v.speedT = 0;
-    const cs = 1 - Math.exp(-1 / (0.014 * sampleRate)), cp = 1 - Math.exp(-1 / (0.05 * sampleRate));
-    const s1 = v.speed + (v.speedT - v.speed) * (1 - Math.exp(-N / (0.014 * sampleRate))), top = 300 * Math.pow(32, Math.min(1, s1));
+    const cs = 1 - Math.exp(-1 / (v.lag * sampleRate)), cp = 1 - Math.exp(-1 / (0.05 * sampleRate));
+    const s1 = v.speed + (v.speedT - v.speed) * (1 - Math.exp(-N / (v.lag * sampleRate))), top = 300 * Math.pow(32, Math.min(1, s1));
     const a = 1 - Math.exp(-TAU * top / sampleRate), rate = Math.min(1, (150 + 14000 * s1 * s1) / sampleRate), bump = 1 / Math.sqrt(rate * 0.0833), lift = Math.pow(top / 9600, -0.25);
     const hit = (4 + 110 * s1) * v.press / sampleRate, gz = 1 - Math.exp(-TAU * 1.5 * top / sampleRate);
     for (let i = 0; i < N; i++) {
@@ -338,6 +346,54 @@ class Bank extends AudioWorkletProcessor {
       F[i] = v.noise * lift * lv * (0.45 + 0.55 * v.press) * v.y2 + v.grit * lv * v.press * v.z;
     }
     if (v.speed < 1e-6 && !v.speedT) v.speed = 0;
+  }
+  // Roll: light hits at a steady rate, each a little different. A short press still plays the whole burst.
+  rolling(v, F, N) {
+    const play = v.held || v.hits < v.burst; F.fill(0);
+    for (let i = 0; i < N; i++) {
+      if ((v.held || v.hits < v.burst) && v.pos + i >= v.due && v.hitPos >= v.hitLen) {
+        v.hitPos = 0; v.hitLen = Math.round(v.len * (0.85 + 0.3 * v.rnd())); v.hitAmp = Math.pow(10, ((v.press - 1) * 24 + (v.rnd() * 2 - 1) * v.ups) / 20);
+        if (v.alts) { v.alt = v.alts[Math.floor(v.rnd() * v.alts.length)]; if (v.alt) v.g.set(v.alt); }
+        v.hits++; v.due = v.gap * (v.hits + 0.05 * ((v.hits * 0.618) % 1 - 0.5));
+      }
+      if (v.hitPos < v.hitLen) { F[i] = v.hitAmp * (1 - Math.cos(TAU * (v.hitPos + 0.5) / v.hitLen)) / v.hitLen; v.hitPos++; }
+    }
+    v.press += (v.pressT - v.press) * 0.1; return play || v.hitPos < v.hitLen;
+  }
+  // Bow: stick-slip friction against the object's own velocity at the contact, solved within each sample.
+  // The grip follows speed / (sticking speed): below 1 the hair sticks and chokes, 1 to 9 sings, above that it skates and squeals.
+  bowing(v, F, N, s0, near, fading) {
+    const s1 = v.speed, stick = BOW_LEVEL * (0.04 + 0.12 * v.press), z = s1 * BOW_LEVEL / stick, n = v.n, k = 1 / sampleRate, L = this.L, R = this.R, W = this.W;
+    let q = Math.min(1, Math.max(0, (z - 9) / 6)), low = v.l0[v.idx[0]], high = Math.min(low + 2.2, v.l0[v.idx[Math.min(n - 1, 14)]]); q = q * q * (3 - 2 * q);
+    const at = low + (high - low) * q; let big = 1e-12, loss = 0, lead = v.idx[0];
+    for (let j = 0; j < n; j++) { const i = v.idx[j], r = Math.exp(v.l0[i] - at); W[j] = v.tg[i] * 2 / (r + 1 / r); const p = W[j] * W[j]; if (p > big) { big = p; loss = v.sig[i]; lead = i; } }
+    const norm = 1 / Math.sqrt(big), pull = 7 * (30 + 3.5 * loss) * (0.6 + 1.1 * v.press) * k; let sum = 0;
+    for (let j = 0; j < n; j++) { W[j] *= norm; const i = v.idx[j]; if (v.fine) v.bc[i] = W[j]; sum += v.bc[i] * v.bc[i]; }
+    const up = 1 / (0.01 * sampleRate); // a lifted bow leaves the object in 10 ms, so it rings instead of being choked
+    v.fine = false; const slew = near / N; let sumE = 0;
+    // Paired modes can cancel under the bow and grow unheard by it, so energy well above the bow's own speed is bled off.
+    v.fast = Math.max(s1 * BOW_LEVEL, (v.fast || 0) * (1 - N / sampleRate)); for (let j = 0; j < n; j++) { const m = v.idx[j]; sumE += v.re[m] * v.re[m] + v.im[m] * v.im[m]; }
+    const trim = 1 - Math.min(0.002, 0.0003 * Math.max(0, sumE / (3 * v.fast * v.fast + 1e-12) - 1));
+    for (let i = 0; i < N; i++) {
+      const vb = BOW_LEVEL * (s0 + (s1 - s0) * (i + 1) / N), h = fading ? Math.max(0, v.fade - i) / this.fadeLen : 1, t0 = i / N; let vs = 0;
+      for (let j = 0; j < n; j++) {
+        const m = v.idx[j], c = v.pc[m] + (v.c[m] - v.pc[m]) * t0, s = v.ps[m] + (v.s[m] - v.ps[m]) * t0, x = trim * v.re[m], y = trim * v.im[m];
+        v.re[m] = c * x - s * y; v.im[m] = s * x + c * y; v.bc[m] += (W[j] - v.bc[m]) * slew; vs += v.bc[m] * v.re[m];
+      }
+      const want = vs - vb, B = sum * pull * vb * v.lift; let e = want;
+      for (let it = 0; it < 4; it++) { const t = e / stick, d = 1 + t * t; e -= (e + B * 2 * t / d - want) / (1 + B * 2 * (1 - t * t) / (d * d * stick)); }
+      const t = e / stick, J = -pull * v.lift * vb * 2 * t / (1 + t * t);
+      v.dc += 0.01 * (t / (1 + t * t) - v.dc); const hair = v.lift * 0.5 * vb * (t / (1 + t * t) - v.dc); v.lift = Math.max(0, Math.min(1, v.lift + (v.liftT ? up : -up))); let l = hair * v.lr[lead] - 0.3 * hair * v.li[lead], r = hair * v.rr[lead] - 0.3 * hair * v.ri[lead]; // the contact mic also hears the hair stick and slip
+      for (let j = 0; j < n; j++) {
+        const m = v.idx[j], mu = v.mu[v.k[m]]; v.g[m] += (v.tg[m] - v.g[m]) * slew; const x = v.re[m] += v.bc[m] * J + v.g[m] * v.lift * F[i], y = v.im[m];
+        v.lr[m] += (v.tlr[m] * mu - v.lr[m]) * slew; v.li[m] += (v.tli[m] * mu - v.li[m]) * slew; v.rr[m] += (v.trr[m] * mu - v.rr[m]) * slew; v.ri[m] += (v.tri[m] * mu - v.ri[m]) * slew;
+        l += v.lr[m] * x + v.li[m] * y; r += v.rr[m] * x + v.ri[m] * y;
+      }
+      L[i] += h * l; R[i] += h * r;
+    }
+    let bad = false; for (let j = 0; j < n; j++) { const m = v.idx[j], e = v.re[m] * v.re[m] + v.im[m] * v.im[m]; if (!(e < 1e6)) bad = true; if (e > v.top) v.top = e; v.pc[m] = v.c[m]; v.ps[m] = v.s[m]; }
+    if (!v.held && !v.lift) v.speed = v.speedT = v.y1 = v.y2 = v.z = 0;
+    return bad;
   }
   process(_, outputs) {
     const outL = outputs[0][0], outR = outputs[0][1], N = outL.length, L = this.L, R = this.R, F = this.F;
@@ -352,7 +408,9 @@ class Bank extends AudioWorkletProcessor {
     for (let vi = 0; vi < SLOTS; vi++) {
       const v = this.v[vi]; if (!v.on) continue;
       let exciting = v.pos < v.len;
-      if (v.scrape) { exciting = v.held || v.speed > 1e-4 || Math.abs(v.y2) > 1e-7; if (exciting) this.friction(v, F, N); else v.scrape = false; }
+      const s0 = v.speed;
+      if (v.roll) { exciting = this.rolling(v, F, N); if (!exciting) v.roll = false; if (!v.held && v.hits < v.burst) v.clock = 0; }
+      else if (v.scrape) { exciting = v.held || v.speed > 1e-4 || Math.abs(v.y2) > 1e-7; if (exciting) this.friction(v, F, N); else v.scrape = v.bow = false; }
       else if (exciting) for (let i = 0; i < N; i++) {  // raised-cosine force pulse with unit area
         const p = v.pos + i;
         F[i] = p >= 0 && p < v.len ? (1 - Math.cos(TAU * (p + 0.5) / v.len)) / v.len : 0;
@@ -364,6 +422,10 @@ class Bank extends AudioWorkletProcessor {
       const mu = v.mu;
       if (v.fresh) { v.fresh = false; for (let i = 0; i < v.n; i++) { const m = mu[v.k[i]]; v.lr[i] = v.tlr[i] * m; v.li[i] = v.tli[i] * m; v.rr[i] = v.trr[i] * m; v.ri[i] = v.tri[i] * m; } }
       const fading = v.fade >= 0, f0 = v.fade, fl = this.fadeLen, glide = bend || v.moving > 0; if (v.moving > 0) v.moving -= N;
+      if (v.bow) { // needs all modes together at every sample
+        const bad = this.bowing(v, F, N, s0, near, fading); if (fading) { v.fade -= N; if (v.fade <= 0) v.on = false; }
+        if (bad) { v.on = false; this.resets++; } continue;
+      }
       const floor = CULL * CULL * Math.min(1, v.top); // measured from this voice's own strongest mode, so soft hits keep their tails
       let energy = 0, keep = 0, bad = false;
       for (let j = 0; j < v.n; j++) {
@@ -842,7 +904,7 @@ async function solveObject(o, plate, N) {
 
 /* ===================== OBJECT + GESTURE -> VOICE DATA ===================== */
 const state = { shape: 'plate', material: 'steel', materialB: 'stone', blend: 0, morph: false, delay: 0.3, time: 1.5, hardness: 0.62, size: 1, width: 0.8, drive: 1,
-  count: 64, plate: true, fine: false, pressure: 0.35, finger: 0.08, room: 'none' };
+  count: 64, plate: true, fine: false, pressure: 0.35, finger: 0.08, room: 'none', rollRate: 18, rollTime: 0.8 };
 const modelOf = st => st.model || analytic(st.shape), idOf = st => modelOf(st).rev || st.shape;
 // Audible modes with their start (f, sigma) and, when morphing, where they end (f1).
 function objectModes(st) {
@@ -901,6 +963,17 @@ function strikeEvent(st, x, y, force, at = 0) {
 function scrapeEvent(st, x, y, press, seed, at = 0, keep = false) {
   const ms = objectModes(st), low = ms.slice(0, 10), sigma = low.reduce((s, m) => s + m.sigma, 0) / (low.length || 1);
   return { ...voice(st, ms, 'scrape', at), press, seed: hash('scrape' + seed) || 1, keep, noise: 0.5 * Math.sqrt(2 * sigma / SR), grit: 0.24, ...contact(st, ms, x, y, LEVEL / Math.sqrt(ms.length)) };
+}
+// The bow shares the scrape's contact and adds a breath of its noise.
+function bowEvent(st, x, y, press, seed, at = 0, keep = false) { const e = scrapeEvent(st, x, y, press, 'bow' + seed, at, keep); return { ...e, type: 'bow', noise: e.noise * 0.06, grit: 0 }; }
+// A roll's hits land at slightly different spots: `alts` holds the gains for each. `place` is how far apart they are, `ups` the spread in dB.
+function rollSpots(st, ms, x, y, seed, place) {
+  const r = seeded(hash('spots' + seed)), amp = LEVEL / Math.sqrt(ms.length), o = st.object;
+  return Array.from({ length: 6 }, () => { const p = o ? nearestSolid(o, x + (r() * 2 - 1) * place, y + (r() * 2 - 1) * place) : { x, y }; return contact(st, ms, p.x, p.y, amp).g; });
+}
+function rollEvent(st, x, y, press, seed, place = 0.012, ups = 1.5, at = 0) {
+  const ms = objectModes(st); return { ...voice(st, ms, 'roll', at), len: Math.max(4, Math.round(pulseSeconds(st, press) * SR)), press, seed: hash('roll' + seed) || 1, gap: SR / st.rollRate, burst: st.rollTime * SR,
+    alts: rollSpots(st, ms, x, y, seed, place), ups, ...contact(st, ms, x, y, LEVEL / Math.sqrt(ms.length)) };
 }
 const moveEvent = (st, ms, id, x, y, speed, press, at = 0) => ({ type: 'move', at, id, speed, press, ...contact(st, ms, x, y, LEVEL / Math.sqrt(ms.length)) });
 // Damping finger: each mode loses energy in proportion to its squared motion, averaged under the finger.
@@ -1006,21 +1079,25 @@ async function strike(x, y, force) {
   else { try { await wakeAudio(); } catch { return; } perform(n); }
   audio.active = 1; idle = 0; kick();
 }
-function silence() { letGo(); stopPlaying(); if (job && job.hear) job.stop = true; waiting = null; perform({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(() => state.room); kick(); }
+function silence() { letGo(); dropDrone(); rolls.length = 0; stopPlaying(); if (job && job.hear) job.stop = true; waiting = null; perform({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(() => state.room); kick(); }
 
 /* ===================== TAKES: GESTURE LOG, VARIATIONS, FILES ===================== */
 // Everything played goes through perform() as a note: { type, st, x, y, ... }. A take is a list of notes with the sample
 // position the engine gave each one. toEvent() is the only place notes become engine messages, live or offline.
 const rec = { mode: 'idle', log: [], seq: 0, st: null }; // idle, armed, on, busy
-const liveVoices = new Map();
+const liveVoices = new Map(), GESTURES = new Set(['scrape', 'bow', 'roll']); // gestures that last, and so have a gid, moves and a release
 const MAX_TAKE = 60, MAX_TAIL = 30;
 function toEvent(n, voices) {
   if (n.type === 'strike') return strikeEvent(n.st, n.x, n.y, n.force);
-  if (n.type === 'scrape') { const e = scrapeEvent(n.st, n.x, n.y, n.press, n.seed, 0, n.keep); voices.set(n.gid, { st: n.st, ms: objectModes(n.st), id: e.id }); return e; }
+  if (GESTURES.has(n.type)) {
+    const e = n.type === 'roll' ? rollEvent(n.st, n.x, n.y, n.press, n.seed, n.place, n.ups) : (n.type === 'bow' ? bowEvent : scrapeEvent)(n.st, n.x, n.y, n.press, n.seed, 0, n.keep);
+    voices.set(n.gid, { st: n.st, ms: objectModes(n.st), id: e.id, roll: n.type === 'roll' && n }); return e;
+  }
   if (n.type === 'move' || n.type === 'release') {
     const v = voices.get(n.gid); if (!v) return null;
     if (n.type === 'release') { voices.delete(n.gid); return { type: 'release', id: v.id }; }
-    return n.x === undefined ? { type: 'move', id: v.id, speed: n.speed, press: n.press } : moveEvent(v.st, v.ms, v.id, n.x, n.y, n.speed, n.press);
+    if (n.x === undefined) return { type: 'move', id: v.id, speed: n.speed, press: n.press, keep: n.keep, lift: n.lift };
+    const e = moveEvent(v.st, v.ms, v.id, n.x, n.y, n.speed, n.press); if (v.roll) e.alts = rollSpots(v.st, v.ms, n.x, n.y, v.roll.seed, v.roll.place); return e;
   }
   if (n.type === 'damp') { // several fingers add up
     let e = { type: 'damp' };
@@ -1033,9 +1110,9 @@ function toEvent(n, voices) {
   return null; // room changes belong to the graph, not the bank
 }
 function perform(n) {
-  if (rec.mode === 'armed' && audio.bank && (n.type === 'strike' || n.type === 'scrape')) startTake();
+  if (rec.mode === 'armed' && audio.bank && (n.type === 'strike' || GESTURES.has(n.type))) startTake();
   const e = toEvent(n, liveVoices), keep = rec.mode === 'on' && (n.type === 'room' || e) && !((n.type === 'move' || n.type === 'release') && !rec.gids.has(n.gid));
-  if (keep) { n.seq = ++rec.seq; rec.log.push(n); if (n.type === 'scrape') rec.gids.add(n.gid); }
+  if (keep) { n.seq = ++rec.seq; rec.log.push(n); if (GESTURES.has(n.type)) rec.gids.add(n.gid); }
   if (e || keep) send({ ...(e || { type: 'mark' }), now: false, seq: keep ? n.seq : 0 });
 }
 function stamped(pairs) { for (let i = 0; i < pairs.length; i += 2) { const n = rec.log.findLast(n => n.seq === pairs[i]); if (n) n.at = pairs[i + 1]; } }
@@ -1055,15 +1132,16 @@ function vary(log, seed, index, amount) {
   const st = s => { if (!tuned.has(s)) tuned.set(s, { ...s, cents, spread }); return tuned.get(s); };
   return log.map(n => {
     if (n.type === 'strike') { const x = n.x + u() * j.place, y = n.y + u() * j.place, d = u() * j.force; return { ...n, ...nearestSolid(n.st.object, x, y), force: n.force + d / 24, st: st(n.st) }; }
-    if (n.type === 'scrape') paths.set(n.gid, { dx: u() * j.place, dy: u() * j.place, press: Math.pow(10, u() * j.force / 20), o: n.st.object });
-    const p = paths.get(n.gid); if (!p || (n.type !== 'scrape' && n.type !== 'move')) return n;
-    const m = { ...n, press: Math.min(1, n.press * p.press) }; if (n.x !== undefined) Object.assign(m, nearestSolid(p.o, n.x + p.dx, n.y + p.dy));
-    if (n.type === 'scrape') { if (amount > 0) m.seed = `${n.seed}/${seed}/${index}`; m.st = st(n.st); } return m;
+    if (GESTURES.has(n.type)) paths.set(n.gid, { roll: n.type === 'roll', dx: u() * j.place, dy: u() * j.place, press: Math.pow(10, u() * j.force / 20), o: n.st.object });
+    const p = paths.get(n.gid); if (!p || (!GESTURES.has(n.type) && n.type !== 'move')) return n;
+    const m = { ...n, press: p.roll ? n.press : Math.min(1, n.press * p.press) }; if (n.x !== undefined && !p.roll) Object.assign(m, nearestSolid(p.o, n.x + p.dx, n.y + p.dy));
+    if (n.type === 'roll') { m.place = Math.max(n.place, j.place); m.ups = n.ups + j.force; } // each hit of a roll varies by itself
+    if (GESTURES.has(n.type)) { if (amount > 0) m.seed = `${n.seed}/${seed}/${index}`; m.st = st(n.st); } return m;
   });
 }
 // Renders a take from its log. Returns the whole performance and where its tail has faded by 60 dB.
 async function renderTake(take, log = take.log, atLeast = 0) {
-  const voices = new Map(), events = [], rooms = [], last = log.reduce((a, n) => Math.max(a, n.at), 0) / SR; let sigma = Infinity, wet = take.st.room;
+  const voices = new Map(), events = [], rooms = [], last = log.reduce((a, n) => Math.max(a, n.at / SR + (n.type === 'roll' ? n.st.rollTime : 0)), 0); let sigma = Infinity, wet = take.st.room;
   for (const n of log) {
     if (n.type === 'room' || n.type === 'silence') { rooms.push({ t: n.at / SR, room: n.value, hush: n.type === 'silence' }); if (n.type === 'room' && (ROOMS[n.value].seconds || 0) > (ROOMS[wet].seconds || 0)) wet = n.value; }
     const e = toEvent(n, voices); if (!e) continue; e.at = n.at; events.push(e);
@@ -1122,9 +1200,10 @@ function fit(c) {
 }
 // Pixels per unit. One unit is the longest side of the 100% plate, so drawn size is real size.
 const unit = () => Math.max(60, Math.min(play.clientWidth * 0.8, (play.clientHeight - 130) / 0.78) * 0.82);
+let barTop = 0; // height taken by the buttons over the canvas
 function box() { // object rectangle in canvas pixels
   const W = play.clientWidth, H = play.clientHeight, { w, h } = state.object, u = unit();
-  const s = Math.min(Math.max(state.size, 0.3) * u, W * 0.94 / w, Math.max(80, H - 130) / h), cx = W / 2, cy = H / 2 + 4;
+  const s = Math.min(Math.max(state.size, 0.3) * u, W * 0.94 / w, Math.max(80, H - barTop - 102) / h), cx = W / 2, cy = barTop + 26 + (H - barTop - 102) / 2;
   return { cx, cy, s, x: cx - s * w / 2, y: cy - s * h / 2, w: s * w, h: s * h };
 }
 function toObject(px, py) {
@@ -1215,13 +1294,13 @@ function drawModes(g, b, now) {
   const t = Math.max(0, now - show.t), n = Math.min(SHOWN, modes.length);
   if (calm.matches) { // stills
     if (t > 8000) { show = null; return false; }
-    const s = Math.min(110, play.clientWidth / n - 12); g.fillStyle = COL.bench; g.fillRect(0, 60, play.clientWidth, s * Math.min(1, state.object.h + 0.1) + 44);
-    for (let k = 0; k < n; k++) { const x = play.clientWidth * (k + 0.5) / n, h = s * Math.min(1, state.object.h + 0.1); drawField(g, k, x, 68 + h / 2, s, 1, 1); chip(hz(modes[k].f), x, 68 + h + 16); }
+    const s = Math.min(110, play.clientWidth / n - 12); g.fillStyle = COL.bench; g.fillRect(0, barTop, play.clientWidth, s * Math.min(1, state.object.h + 0.1) + 44);
+    for (let k = 0; k < n; k++) { const x = play.clientWidth * (k + 0.5) / n, h = s * Math.min(1, state.object.h + 0.1); drawField(g, k, x, barTop + 8 + h / 2, s, 1, 1); chip(hz(modes[k].f), x, barTop + 8 + h + 16); }
     return true;
   }
   const k = Math.floor(t / EACH); if (k >= n) { show = null; return false; }
   const p = t / EACH - k; drawField(g, k, b.cx, b.cy, b.s, Math.cos(p * Math.PI * 2), Math.min(1, p * 8, (1 - p) * 8)); show.k = k;
-  chip(`Mode ${k + 1}, ${hz(modes[k].f)}`, b.cx, Math.max(76, b.y - 22)); return true;
+  chip(`Mode ${k + 1}, ${hz(modes[k].f)}`, b.cx, Math.max(barTop + 12, b.y - 22)); return true;
 }
 function drawStage(now) {
   const [g, W, H] = fit(play), b = box(), sp = getSprite(b), drawing = path && path.pts.length, half = sp.w / 2;
@@ -1266,6 +1345,11 @@ function drawStage(now) {
     const x = b.cx + cursor.x * b.s, y = b.cy + cursor.y * b.s;
     for (const [c, w] of [[COL.bench, 5], [COL.text, 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - 12, y); g.lineTo(x + 12, y); g.moveTo(x, y - 12); g.lineTo(x, y + 12); g.stroke(); }
   }
+  for (let i = rolls.length - 1; i >= 0; i--) { // each hit of a roll makes a small ripple
+    const q = rolls[i]; if (!q.h.on && now > q.end) { rolls.splice(i, 1); continue; }
+    if (now >= q.next) { ripples.push({ x: q.h.x, y: q.h.y, force: q.force * 0.5, t: now }); q.next = Math.max(q.next + Math.max(q.gap, 90), now); }
+  }
+  if (drone) { const x = b.cx + drone.x * b.s, y = b.cy + drone.y * b.s, q = calm.matches ? 9 : 9 + 3 * Math.sin(now / 160); for (const [c, w] of [[COL.bench, 6], [COL.accent, 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); } }
   for (const finger of fingers.values()) { // the damping finger at its real size
     const x = b.cx + finger.x * b.s, y = b.cy + finger.y * b.s, q = Math.max(6, state.finger / state.size * b.s);
     g.fillStyle = COL['phase-b']; g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.globalAlpha = 1;
@@ -1280,7 +1364,7 @@ function drawStage(now) {
       }
       g.globalAlpha = 1; g.fillStyle = COL.hot; g.beginPath(); g.arc(b.cx + h.x * b.s, b.cy + h.y * b.s, 5, 0, 7); g.fill(); continue;
     }
-    if (h.moved || h.act === 'scrape' || h.act === 'damp') continue;
+    if (h.moved || h.act !== 'auto' && h.act !== 'strike') continue;
     const x = b.cx + h.x * b.s, y = b.cy + h.y * b.s, f = forceFromHold(now - h.t);
     for (const [c, w] of [[COL.bench, 7], [f >= 1 ? COL.hot : COL.accent, 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 10 + 24 * f, 0, 7); g.stroke(); }
   }
@@ -1300,7 +1384,7 @@ function drawWave() {
 const toDb = v => 20 * Math.log10(v + 1e-9), hz = f => f < 1000 ? `${Math.round(f)} Hz` : `${(f / 1000).toFixed(2)} kHz`;
 function drawLane() { // the record lane: marks while recording, then the take with its trimmed ends dimmed
   const [g, W, H] = fit($('lane')), mid = c => H * (0.27 + c * 0.46), base = H - 5; g.font = '14px system-ui,sans-serif'; g.textBaseline = 'middle';
-  const mark = (n, x) => { g.fillStyle = n.type === 'strike' ? COL.hot : COL.edge; if (n.type === 'strike') g.fillRect(x - 1, base - 7, 2, 12); else if (n.type === 'move') g.fillRect(x, base, 2, 3); };
+  const mark = (n, x) => { g.fillStyle = n.type === 'strike' || n.type === 'roll' ? COL.hot : COL.edge; if (n.type === 'strike' || n.type === 'roll') g.fillRect(x - 1, base - 7, 2, 12); else if (n.type === 'move') g.fillRect(x, base, 2, 3); };
   if (rec.mode === 'on') {
     const t = audio.ctx.currentTime - rec.t0, span = Math.max(4, t * 1.15); g.fillStyle = COL.accent; g.fillRect(t / span * W, 0, 2, H); const zero = rec.log.length ? rec.log[0].at : undefined;
     for (const n of rec.log) if (n.at !== undefined) mark(n, (n.at - zero) / SR / span * W);
@@ -1346,7 +1430,7 @@ function frame(now) {
   if (audio.bank && audio.active) send({ type: 'poll', model: idOf(state) });
   const busy = drawStage(now); drawSpec(); drawMeter(drawWave()); const rolling = drawLane();
   if (audio.active || peakHold > -90 || busy) idle = 0; else idle++;
-  if (holds.size || fingers.size || ripples.length || rolling || idle < 20) kick();
+  if (holds.size || fingers.size || drone || rolls.length || ripples.length || rolling || idle < 20) kick();
 }
 function kick() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 
@@ -1354,37 +1438,65 @@ function kick() { if (!queued) { queued = true; requestAnimationFrame(frame); } 
 // ---- playing gestures
 const fingers = new Map(); // damping contacts: pointer id, 'right' or 'key'
 let act = 'auto', squeeze = false, gestures = 0;
-const ACTS = { auto: 'Auto', strike: 'Strike', scrape: 'Scrape', damp: 'Damp' };
-const ACT_HINTS = { auto: 'Click to strike, drag to scrape, hold the right button to damp.', strike: 'Click to strike, hold longer to hit harder.',
-  scrape: 'Drag to scrape. Faster is brighter. Hold F to press harder.', damp: 'Hold on the object to damp it, then let go.' };
+const ACTS = { auto: 'Auto', strike: 'Strike', scrape: 'Scrape', bow: 'Bow', damp: 'Damp', roll: 'Roll' }, DRAG = new Set(['scrape', 'bow']);
+let holdBow = false, drone = null, rights = null, pair = null; const rolls = []; // a held bow, the right press under way, two fingers down together, rolls to draw
+const FULL_BOW = 1.5, bowSpeed = v => Math.pow(v, 0.7); // plate lengths per second; the curve lets a slow hand sing
+const ACT_HINTS = { auto: 'Click to strike, drag to scrape, Shift+drag to bow. Right button: hold to damp, tap to roll.', strike: 'Click to strike, hold longer to hit harder.',
+  scrape: 'Drag to scrape. Faster is brighter. Hold F to press harder.', damp: 'Hold on the object to damp it, then let go.',
+  bow: 'Drag steadily to bow. Fast and light squeals, slow and heavy chokes.', roll: 'Click for a burst, or hold to keep rolling. Pressure sets the force.' };
 const pressure = e => squeeze ? 1 : e && e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : state.pressure;
 async function startScrape(h, x, y, e, keep = false) {
   if (working) { say('Wait a moment, the object is still being worked out.'); return; }
-  h.act = 'scrape'; h.v = keep ? 0.3 : 0; h.on = true; show = null; h.x = x; h.y = y; h.trail = []; h.gid = ++gestures;
-  const n = { type: 'scrape', st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), keep };
+  h.act = h.act === 'bow' ? 'bow' : 'scrape'; h.v = keep ? 0.3 : 0; h.on = true; show = null; h.x = x; h.y = y; h.trail = []; h.gid = ++gestures;
+  if (h.act === 'bow') dropDrone(); h.avg = h.v;
+  const n = { type: h.act, st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), keep };
   if (!audio.bank) { try { await wakeAudio(); } catch { return; } if (!h.on) return; }
   perform(n); if (keep) perform({ type: 'move', gid: h.gid, speed: h.v, press: pressure() }); audio.active = 1; idle = 0; kick();
 }
 function moveScrape(h, at, e) {
   h.pen = { pointerType: e.pointerType, pressure: e.pressure };
   const p = toObject(...at), dt = Math.max(1, e.timeStamp - h.last) / 1000;
-  if (!h.on) { h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp; if (p && h.act === 'scrape') startScrape(h, p.x, p.y, e); return; }
-  const inst = Math.hypot(at[0] - h.lx, at[1] - h.ly) / unit() / dt / FULL_SPEED; // hand speed on screen, not object size
-  h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
-  if (!p) { h.v = 0; perform({ type: 'move', gid: h.gid, speed: 0, press: pressure(e) }); return; } // lifted off the edge
-  h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, speed: h.v, press: pressure(e) });
+  if (!h.on) { h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp; if (p) startScrape(h, p.x, p.y, e); return; }
+  const inst = Math.hypot(at[0] - h.lx, at[1] - h.ly) / unit() / dt / (h.act === 'bow' ? FULL_BOW : FULL_SPEED); // hand speed on screen, not object size
+  h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); h.avg += (h.v - h.avg) * Math.min(1, dt / 0.4); h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
+  if (!p) { h.v = 0; perform({ type: 'move', gid: h.gid, speed: h.act === 'bow' ? undefined : 0, press: pressure(e), lift: true }); return; } // lifted off the edge
+  h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, speed: h.act === 'bow' ? bowSpeed(h.v) : h.v, press: pressure(e) });
 }
-function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.on) { h.on = false; perform({ type: 'release', gid: h.gid }); } return h; }
+function dropDrone() { if (drone) { const d = drone; drone = null; perform({ type: 'release', gid: d.gid }); kick(); } }
+// Roll: starts at once. Letting go early still plays the set length.
+async function startRoll(h, x, y, e) {
+  if (working) { say('Wait a moment, the object is still being worked out.'); return; }
+  Object.assign(h, { act: 'roll', on: true, x, y, gid: ++gestures, trail: [] }); show = null;
+  const n = { type: 'roll', st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), place: 0.012, ups: 1.5 };
+  if (!audio.bank) { try { await wakeAudio(); } catch { return; } }
+  perform(n); if (!h.on) perform({ type: 'release', gid: h.gid }); // let go while the sound was starting up
+  rolls.push({ h, x, y, next: performance.now(), end: performance.now() + state.rollTime * 1000, gap: 1000 / state.rollRate, force: n.press }); audio.active = 1; idle = 0; kick();
+}
+function moveRoll(h, at, e) { h.pen = { pointerType: e.pointerType, pressure: e.pressure }; const p = toObject(...at); if (h.on && p) { h.x = p.x; h.y = p.y; perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, press: pressure(e) }); } }
+// Two fingers down within 80 ms roll once they have stayed put. Moving either one first makes both ordinary drags.
+function settlePair(waited) { // a finger already on the move gets a little longer to show whether it is dragging
+  if (!pair) return; if (waited < 240 && pair.ids.some(id => (holds.get(id) || {}).far > 2)) pair.timer = setTimeout(settlePair, 60, waited + 60); else startPair(true);
+}
+function startPair(roll) {
+  const p = pair; if (!p) return; pair = null; clearTimeout(p.timer); if (!roll) return;
+  const [a, b] = p.ids.map(id => holds.get(id)); if (!a || !b) return; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, on = solid(state.object, x, y); b.act = 'pair'; startRoll(a, on ? x : a.x, on ? y : a.y, null); a.both = p.ids;
+}
+function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.on && h.act === 'bow' && holdBow && !letGo.busy) {
+    h.on = false; dropDrone(); const speed = Math.max(0.15, bowSpeed(h.avg)); perform({ type: 'move', gid: h.gid, speed, press: pressure(h.pen), keep: true }); drone = { gid: h.gid, x: h.x, y: h.y, press: state.pressure }; kick(); }
+  else if (h && h.on) { h.on = false; perform({ type: 'release', gid: h.gid }); } return h; }
 function damp(by, x, y) { // press the damping finger at an object point, or move it
   if (working) return; fingers.set(by, { x, y }); show = null; sendDamp(); kick();
 }
 function sendDamp() { perform({ type: 'damp', st: { ...state }, points: [...fingers.values()] }); }
 function undamp(by) { if (by === undefined ? fingers.size : fingers.has(by)) { if (by === undefined) fingers.clear(); else fingers.delete(by); sendDamp(); kick(); } }
-function letGo(keepStrikes) { for (const [k, h] of [...holds]) if (!(keepStrikes && !h.on && (h.act === 'auto' || h.act === 'strike'))) endHold(k); undamp(); }
+function letGo(keepStrikes) { startPair(false); letGo.busy = true; for (const [k, h] of [...holds]) if (!(keepStrikes && !h.on && (h.act === 'auto' || h.act === 'strike'))) endHold(k); letGo.busy = false; undamp(); rights = null; }
 const point = at => { const b = box(); return [(at[0] - b.cx) / b.s, (at[1] - b.cy) / b.s]; };
 function rightButton(e, at) { // a second button never sends its own pointerdown: it shows up as a move with e.button set
   if (e.pointerType !== 'mouse') return; const down = !!(e.buttons & 2);
-  if (down && (e.button === 2 || fingers.has('right'))) damp('right', ...point(at)); else if (!down) undamp('right');
+  if (down && e.button === 2 && !rights) rights = { t: e.timeStamp, at };
+  if (rights && Math.hypot(at[0] - rights.at[0], at[1] - rights.at[1]) > 6) rights.t = -1e9; // a moving press is always a damp
+  if (down && (e.button === 2 || fingers.has('right'))) damp('right', ...point(at));
+  else if (!down) { undamp('right'); const q = rights, p = toObject(...at); rights = null; if (q && p && e.timeStamp - q.t < 200) { const h = {}; startRoll(h, p.x, p.y, e).then(() => { if (h.on) { h.on = false; perform({ type: 'release', gid: h.gid }); } }); } }
 }
 // ---- mode mute and solo, kept with the object
 const mutes = () => { const o = state.object, k = idOf(state); o.mutes = o.mutes || {}; return o.mutes[k] || (o.mutes[k] = { mute: new Set(), solo: new Set() }); };
@@ -1410,7 +1522,7 @@ function refresh() {
   $('sizeO').textContent = Math.round(state.size * 100) + '%'; $('widthO').textContent = Math.round(state.width * 100) + '%';
   $('driveO').textContent = (20 * Math.log10(state.drive)).toFixed(1) + ' dB'; $('countO').textContent = `up to ${state.count}`;
   $('blendO').textContent = state.blend ? `${Math.round(state.blend * 100)}% ${MATERIALS[state.materialB].name}` : `all ${mat.name}`; $('pressO').textContent = Math.round(state.pressure * 100) + '%'; $('fingerO').textContent = Math.round(state.finger * 100) + '% of a plate';
-  $('delayO').textContent = state.delay.toFixed(1) + ' s'; $('timeO').textContent = state.time.toFixed(1) + ' s';
+  $('delayO').textContent = state.delay.toFixed(1) + ' s'; $('timeO').textContent = state.time.toFixed(1) + ' s'; $('rollrateO').textContent = state.rollRate + '/s'; $('rolltimeO').textContent = state.rollTime.toFixed(1) + ' s';
   $('matinfo').textContent = modes.length ? `Rings for about ${(6.91 / body.sigma).toPrecision(2)} s at ${hz(body.f)}` + (state.morph ? `, turning into ${MATERIALS[state.materialB].name.toLowerCase()} at ${hz(body.f1)}.` : '.') : 'This object is too small to be heard.';
   for (const r of document.getElementsByName('shape')) r.checked = r.value === state.object.kind;
   undoable(); sendMutes();
@@ -1422,7 +1534,7 @@ function cancelGesture() { // drops an unfinished stroke, corner run or scale dr
   draft = path = null; undoable(); return !!any;
 }
 function setTool(t) {
-  cancelGesture(); letGo(); tool = t; $('acts').hidden = t !== 'play'; show = t === 'play' ? show : null; $('tools').hidden = t === 'play';
+  cancelGesture(); letGo(); if (t !== 'play') dropDrone(); tool = t; $('acts').hidden = $('holdbow').hidden = t !== 'play'; show = t === 'play' ? show : null; $('tools').hidden = t === 'play';
   for (const r of document.getElementsByName('mode')) r.checked = r.value === (t === 'play' ? 'play' : 'draw');
   for (const r of document.getElementsByName('tool')) r.checked = r.value === t;
   play.style.cursor = 'crosshair'; hover = null; say(hint()); idle = 0; kick();
@@ -1434,7 +1546,7 @@ function remember(s = snapshot()) { history.push(s); if (history.length > 50) hi
 function setSize(v) { state.size = Math.min(4, Math.max(0.25, v)); $('size').value = Math.round(Math.log2(state.size) * 12); }
 let waiting = null, turn = 0, good = null; // good: the last state that could be played
 async function useObject(o, message = '', t0 = performance.now()) { // makes o playable; sounds already ringing are left alone
-  letGo(true); const mine = ++turn, plate = state.plate, kind = o.kind, note = message ? message + ' ' : '', cache = o.models || (o.models = {});
+  letGo(true); dropDrone(); const mine = ++turn, plate = state.plate, kind = o.kind, note = message ? message + ' ' : '', cache = o.models || (o.models = {});
   const ready = m => { m.rev = `${o.id} ${plate}`; state.model = m; fields = new Map(); good = { object: o, size: state.size, plate }; working = false; refresh(); };
   const get = async N => cache[`${plate} ${N}`] || (cache[`${plate} ${N}`] = await solveObject(o, plate, N));
   if (pending) solveGrid.stop();
@@ -1514,13 +1626,15 @@ document.addEventListener('change', e => {
 // clicking the starter that is already chosen puts the uncut original back
 $('starters').addEventListener('click', e => { if (!e.target.disabled && e.target.name === 'shape' && e.target.value === state.object.kind && (state.object.holes.length || state.size !== 1)) starter(e.target.value); });
 $('undo').addEventListener('click', undo);
+$('holdbow').addEventListener('click', () => { holdBow = !holdBow; $('holdbow').setAttribute('aria-pressed', holdBow); $('holdbow').classList.toggle('live', holdBow); if (!holdBow) dropDrone(); say(holdBow ? 'The bow keeps going when you let go. Press Hold bow again to stop it.' : hint()); });
 function setRoomTo(v) { state.room = v; if (audio.setRoom) audio.setRoom(v); perform({ type: 'room', value: v }); }
 function readSliders() {
-  state.hardness = $('hard').value / 100; state.width = $('width').value / 100; state.count = +$('count').value; state.blend = $('blend').value / 100; state.pressure = $('press').value / 100; state.finger = $('finger').value / 100; state.delay = $('delay').value / 10; state.time = $('time').value / 10;
+  state.hardness = $('hard').value / 100; state.width = $('width').value / 100; state.count = +$('count').value; state.blend = $('blend').value / 100; state.pressure = $('press').value / 100; state.finger = $('finger').value / 100; state.delay = $('delay').value / 10; state.time = $('time').value / 10; state.rollRate = +$('rollrate').value; state.rollTime = $('rolltime').value / 10;
+  if (drone && state.pressure !== drone.press) { drone.press = state.pressure; perform({ type: 'move', gid: drone.gid, press: pressure() }); }
   state.drive = Math.pow(10, $('drive').value / 100); if (state.drive !== readSliders.drive) perform({ type: 'drive', value: readSliders.drive = state.drive });
   refresh();
 }
-for (const id of ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time']) $(id).addEventListener('input', readSliders);
+for (const id of ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time', 'rollrate', 'rolltime']) $(id).addEventListener('input', readSliders);
 let sizeFrom = null;
 $('size').addEventListener('input', () => { sizeFrom = sizeFrom || snapshot(); state.size = Math.pow(2, $('size').value / 12); refresh(); });
 $('size').addEventListener('change', () => { if (sizeFrom) remember(sizeFrom); sizeFrom = null; refresh(); });
@@ -1547,8 +1661,13 @@ play.addEventListener('pointerdown', e => {
 function press(e, at) { // the main button or a finger goes down in Play
   cursor.show = false; play.setPointerCapture(e.pointerId);
   if (act === 'damp') { wakeAudio().catch(() => {}); holds.set(e.pointerId, { act: 'damp', t: e.timeStamp }); damp(e.pointerId, ...point(at)); return; }
-  const p = toObject(...at), h = { ...(p || {}), act, t: e.timeStamp, last: e.timeStamp, px: at[0], py: at[1], lx: at[0], ly: at[1], slop: e.pointerType === 'touch' ? 10 : 6 }; if (!p && act !== 'scrape') { kick(); return; }
-  wakeAudio().catch(() => {}); holds.set(e.pointerId, h); if (act === 'scrape' && p) startScrape(h, p.x, p.y, e); kick();
+  const p = toObject(...at), h = { ...(p || {}), act, t: e.timeStamp, last: e.timeStamp, px: at[0], py: at[1], lx: at[0], ly: at[1], slop: e.pointerType === 'touch' ? 10 : 6 }; if (!p && !DRAG.has(act)) { kick(); return; }
+  h.bow = e.shiftKey; // the gesture is settled here: Shift later changes nothing
+  wakeAudio().catch(() => {}); holds.set(e.pointerId, h); if (DRAG.has(act) && p) startScrape(h, p.x, p.y, e); else if (act === 'roll') startRoll(h, p.x, p.y, e);
+  if (e.pointerType === 'touch' && act === 'auto') {
+    const first = [...holds].find(([id, o]) => id !== e.pointerId && o.act === 'auto' && e.timeStamp - o.t <= 80); if (first && !pair) pair = { ids: [first[0], e.pointerId], timer: setTimeout(settlePair, 120, 0) };
+  }
+  kick();
 }
 play.addEventListener('pointermove', e => {
   const at = [e.offsetX, e.offsetY]; idle = 0;
@@ -1556,8 +1675,8 @@ play.addEventListener('pointermove', e => {
     hover = toObject(...at); play.style.cursor = hover ? 'crosshair' : 'not-allowed';
     rightButton(e, at); if (e.pointerType === 'mouse' && e.button === 0 && (e.buttons & 1) && !holds.has(e.pointerId)) press(e, at); // left pressed while right is held
     const h = holds.get(e.pointerId);
-    if (h && h.act === 'auto' && Math.hypot(at[0] - h.px, at[1] - h.py) > h.slop) h.act = 'scrape'; // a drag: no strike will follow
-    if (h && h.act === 'damp') { if (fingers.has(e.pointerId)) damp(e.pointerId, ...point(at)); } else if (h && h.act === 'scrape') moveScrape(h, at, e);
+    if (h && h.act === 'auto' && (h.far = Math.hypot(at[0] - h.px, at[1] - h.py)) > h.slop) { h.act = h.bow ? 'bow' : 'scrape'; if (pair && pair.ids.includes(e.pointerId)) startPair(false); } // a drag: no strike will follow
+    if (h && h.act === 'damp') { if (fingers.has(e.pointerId)) damp(e.pointerId, ...point(at)); } else if (h && DRAG.has(h.act)) moveScrape(h, at, e); else if (h && h.act === 'roll' && !h.both) moveRoll(h, at, e);
     if (h && e.pointerType === 'mouse' && !(e.buttons & 1)) release(e); // left button let go while another is held
   } else if ((scaling || draft) && (scaling || draft).id === e.pointerId && e.pointerType === 'mouse' && !(e.buttons & 1)) finish(e);
   else if (scaling) {
@@ -1572,6 +1691,8 @@ play.addEventListener('pointermove', e => {
   kick();
 });
 function release(e) {
+  if (pair && pair.ids.includes(e.pointerId)) startPair(true); // a two-finger tap
+  const other = [...holds].find(([, o]) => o.both && o.both.includes(e.pointerId)); if (other) for (const id of other[1].both) endHold(id);
   const h = endHold(e.pointerId); undamp(e.pointerId);
   if (h && (h.act === 'auto' || h.act === 'strike')) { audio.upAt = e.timeStamp; hit(h.x, h.y, forceFromHold(e.timeStamp - h.t)); } else kick();
 }
@@ -1603,14 +1724,14 @@ play.addEventListener('keydown', e => {
     if (tool !== 'play') { const b = box(); corner([b.cx + cursor.x * b.s, b.cy + cursor.y * b.s]); return; }
     if (!solid(state.object, cursor.x, cursor.y)) { say('That point is off the object. Move with the arrow keys.'); return; }
     wakeAudio().catch(() => {}); const h = { act, x: cursor.x, y: cursor.y, t: performance.now() }; holds.set('key', h);
-    if (act === 'scrape') startScrape(h, h.x, h.y, null, true); else if (act === 'damp') damp('key', h.x, h.y); kick();
+    if (DRAG.has(act)) startScrape(h, h.x, h.y, null, true); else if (act === 'roll') startRoll(h, h.x, h.y, null); else if (act === 'damp') damp('key', h.x, h.y); kick();
   }
 });
 play.addEventListener('keyup', e => {
   if (e.key !== 'Enter') return; const h = endHold('key'); undamp('key');
   if (h && (h.act === 'auto' || h.act === 'strike')) hit(h.x, h.y, forceFromHold(performance.now() - h.t));
 });
-function squeezeTo(on) { if (squeeze === on) return; squeeze = on; for (const h of holds.values()) if (h.on) perform({ type: 'move', gid: h.gid, press: pressure(h.pen) }); }
+function squeezeTo(on) { if (squeeze === on) return; squeeze = on; for (const h of holds.values()) if (h.on) perform({ type: 'move', gid: h.gid, press: pressure(h.pen) }); if (drone) perform({ type: 'move', gid: drone.gid, press: pressure() }); }
 document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'f') squeezeTo(false); });
 window.addEventListener('blur', () => { squeezeTo(false); letGo(); });
 const typing = e => e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && ['text', 'number'].includes(e.target.type));
@@ -1662,7 +1783,7 @@ function startTake() {
   clearTimeout(rec.timer); rec.timer = setTimeout(() => { if (rec.mode === 'on') stopTake(); }, MAX_TAKE * 1000);
 }
 async function stopTake() {
-  letGo(); clearTimeout(rec.timer); setRec('busy'); info('Building the take…');
+  letGo(); dropDrone(); clearTimeout(rec.timer); setRec('busy'); info('Building the take…');
   for (let i = 0; i < 100 && rec.log.some(n => n.at === undefined); i++) { send({ type: 'stamps' }); await new Promise(r => setTimeout(r, 20)); }
   const log = rec.log.filter(n => n.at !== undefined), zero = log.length ? Math.min(...log.map(n => n.at)) : 0;
   try {
@@ -1727,7 +1848,7 @@ $('rec').addEventListener('click', record); $('hear').addEventListener('click', 
 $('wav').addEventListener('click', exportTake); $('wav2').addEventListener('click', exportTake); $('hearvar').addEventListener('click', hearVariation); $('zip').addEventListener('click', exportPack); $('cancel').addEventListener('click', () => { if (job) { job.stop = true; tell('Cancelling…'); } });
 
 // ---- presets
-const PKEY = 'strike-lab-presets', SAVED = ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time'];
+const PKEY = 'strike-lab-presets', SAVED = ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time', 'rollrate', 'rolltime'];
 let presets = [], canStore = true, sure = '';
 try {
   const raw = localStorage.getItem(PKEY) || '[]'; let p = null; try { p = JSON.parse(raw); } catch { /* handled below */ }
@@ -1774,10 +1895,12 @@ function listPresets() {
 }
 $('presave').addEventListener('click', savePreset); $('prename').addEventListener('keydown', e => { if (e.key === 'Enter') savePreset(); });
 
+const measureBar = () => { const flow = getComputedStyle($('bar')).position === 'absolute'; barTop = flow ? $('bar').offsetHeight - $('status').offsetHeight + 21 : 0; idle = 0; kick(); };
+new ResizeObserver(measureBar).observe($('bar')); measureBar();
 new ResizeObserver(() => { idle = 0; kick(); }).observe(document.body);
 state.object = makeObject('plate', STARTERS.plate.outline, []).object; state.model = MODELS.plate; state.model.rev = `${state.object.id} true`; good = { object: state.object, size: 1, plate: true };
 readSliders(); setTool('play'); varText(); store(false); listPresets(); setRec('idle'); info('');
-window.strikeLab = { rec, get take() { return take; }, get lane() { return lane; }, get job() { return job; }, get playing() { return playing; }, vary, renderTake, nearestSolid, solid, wavFile, zipFile, cut, variation, jitter, toEvent, save: f => { save = f; }, get presets() { return presets; }, render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get fingers() { return fingers; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
+window.strikeLab = { bowEvent, rollEvent, rec, get take() { return take; }, get lane() { return lane; }, get job() { return job; }, get playing() { return playing; }, vary, renderTake, nearestSolid, solid, wavFile, zipFile, cut, variation, jitter, toEvent, save: f => { save = f; }, get presets() { return presets; }, render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get fingers() { return fingers; }, get drone() { return drone; }, get rolls() { return rolls; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
   STARTERS, analytic, makeObject, solveObject, useObject, field, unit, get show() { return show; }, get working() { return working; }, get refining() { return refining; }, breakSolver() { solveGrid = () => Promise.reject(new Error('test failure')); solveGrid.stop = () => {}; } };
 </script>
 </body>

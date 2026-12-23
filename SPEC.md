@@ -1,8 +1,8 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1 to M4 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18, 25, 33 and 52, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Progress: M1 to M5 built. M2 was built early at the user's request, because drawing is critical to the instrument.
+Listening checks 9, 18, 25, 33, 38 and 52, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -97,24 +97,29 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - **Trackpads:** operating systems normally report a two-finger tap as a right-click, which would collide with
   Damp. A right press under 200 ms is therefore Roll, and a longer one is Damp. Damping ramps in
   after 70 ms, so a tap does not choke ringing sound. A sustained roll by mouse or trackpad uses the Roll tool [P].
-- **Two-finger tap on touch:** both fingers down within 80 ms and neither moving more than 10 px [P].
+- **Two-finger tap on touch:** both fingers down within 80 ms and neither moving more than 10 px [P]. The roll starts
+  after 120 ms, or up to 360 ms if a finger is already creeping, so that two slow drags stay two scrapes [P].
 - **Damping finger:** mode strength is averaged over the finger's radius; a larger finger damps harder and reaches more modes.
   Several damping fingers add up. Either button may go down first, so a damped object can be struck or scraped.
   Sounds left from a previous object are damped evenly, because the finger has no position on them [P].
 - **Scrape speed** is the hand's speed on the canvas, in plate lengths per second; 3 is full speed. Holding still fades
   the scrape out; leaving the object lifts the contact until the drag returns [P].
+- **Bow speed** uses the same measure, with 1.5 as full speed, on a curve that lets a slow hand sing. Leaving the object, or
+  letting go, lifts the bow in 10 ms so the object rings on; stopping while still pressed chokes it [P].
 - A scrape already under way, once released, keeps ringing and starts its morph clock [P].
 - **The gesture is fixed at pointer down.** Releasing Shift mid-drag does not turn a bow into a scrape [P].
 - **Tool selector:** Auto, Strike, Scrape, Bow, Damp, Roll. Touch has no Shift or right button. Auto follows
-  the table. Bow and Roll appear with M5 [P].
+  the table [P].
 - **Pressure:** pen pressure when the device reports it. Mice report a constant 0.5, and many touch screens
   report nothing useful, so a slider sets the base pressure and holding **F** ramps it to maximum
   [B: "modifier key"; choice P]. Alt is avoided because operating systems use it with Shift and with dragging.
 - **Damp while playing:** browsers send no second `pointerdown` when a second mouse button is pressed (measured
   in Chromium). Button changes must be read from `pointermove`.
 - **Roll:** a tap gives a burst of set length and rate (default 0.8 s, 18 per second). Holding two fingers sustains [P].
+  Letting go early still plays the whole burst. Pressure sets the force. Each hit varies slightly in place, force and length [P].
 - **Bow hold:** a drag stops at the canvas edge, so long drones need constant circling. A "Hold bow" toggle keeps the
   last speed and pressure going until pressed again [P, added feature].
+  The slider and F still change its pressure. A new bow replaces it; Escape, stopping a recording or drawing ends it [P].
 - **Keyboard:** arrows move a strike cursor, Enter strikes (hold for force), Escape silences everything. The tool selector
   makes Enter scrape, bow, damp or roll at the cursor instead, at a set speed [P].
 - Clicks outside the shape or inside a hole make no sound; the pointer shows this [P].
@@ -180,6 +185,8 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 24 | Modes are culled 90 dB below their own hit, not at a fixed level | A fixed level ended soft hits about 50 dB below their peak, which is heard once an exported file is turned up | P |
 | 25 | Everything played passes through one gesture log format, live or not | The take is then the performance itself: measured identical to the live engine | P |
 | 26 | Variations and presets are a second page of the right column; the record lane sits in the bottom strip | Sound controls already fill the column at 1440 x 900 | P |
+| 27 | The bow grips modes near one pitch most firmly: the lowest modes at normal speed, sliding up to about mode 15 when fast and light | Equal grip on all modes squeaked (5.3). This is a shaped model, not pure physics; L38 judges it | P |
+| 28 | The bow's own stick-slip motion is mixed in quietly, like a contact mic would hear it | A single mode alone is nearly a sine; this adds its overtones | P |
 
 ## 5. Audio engine
 
@@ -223,8 +230,12 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - Bow: friction curve against the summed velocity at the contact point, at sample rate [B], solved within the sample [P].
   - Measured on one steel-like disc, 12 speed and force settings, 4 s each: with a one-sample delay, contact
     velocity reached about 25 times bow speed at high force; solved within the sample, it stayed under 1.6 times.
-  - The loudest partial was often a high mode and sometimes changed during the note. Stable is not the same as
-    singing, so M5 needs tuning, probably by favouring low modes.
+  - In that prototype the loudest partial was often a high mode. Decisions 27 and 28 are the answer.
+  - What decides the regime is bow speed over sticking speed, and sticking speed rises with pressure: below about 1 it
+    chokes, from 1 to 9 it sings, above that it squeals.
+  - Measured on a steel disc with Hold bow: 273.0 Hz throughout, 0.03 cents of drift, level constant to 0.1 dB from second 2 to 10.
+  - Paired modes can cancel under the bow and grow unnoticed by it, so energy far above the bow's speed is bled off [P].
+- Roll: the strike pulse repeated inside one voice, with seeded variation per hit [P].
 - Energy is clamped per mode, and a non-finite value resets that voice [B, detail P].
 
 ### 5.4 Bank and output
@@ -249,6 +260,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - Left 60%: canvas with mode shapes and strike ripples. Bottom: waveform, mode spectrum, record lane [B].
 - Right column: material strip and morph, mallet hardness, damping finger size, mode count, room [B], plus tool
   selector, pressure and roll settings [P].
+- Roll rate and length sit in the right column. Hold bow sits beside the tool selector, over the canvas [P].
 - The brief puts the material strip **both** beneath the canvas (section 3) and in the right column (section 5).
   This spec uses the right column (decision 17).
 - Every mode is a bar that glows while ringing [B]. With 96 bars each is only a few pixels wide, so hovering or
@@ -341,7 +353,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 |---|---|
 | Other browsers treat `file://` differently. Only Chromium could be tested here | Decision 5; try Blob if `data:` fails; user checks Safari and Firefox at M1 |
 | The solve exceeds 1 s on a slower laptop (0.7 s here for a full square) | Fewer modes first, rest in background; faster small-matrix step (about 40% of the time now) |
-| Bow is stable but squeaks rather than sings | Tune in M5, starting from the prototype; L38 decides |
+| The bow sings by measurement but may still sound synthetic | Decisions 27 and 28 are tuned by ear; L38 decides |
 | Material numbers sound wrong [B] | Kept in one table; tuned by ear at each L check |
 | Thin plates put much energy in high modes and may sound harsh | Mallet hardness, damping and mode count; L9 and L18 |
 | Audio dropouts on weak machines | Culling, mode count control, visible load warning |
