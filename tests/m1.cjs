@@ -91,7 +91,7 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
       for (const x of [-.5, -.2, 0, .5]) { const e = S.strikeEvent(st, x, .1, 1); for (let k = 0; k < e.c.length; k++) { const p = Math.sqrt((e.lr[k] ** 2 + e.li[k] ** 2 + e.rr[k] ** 2 + e.ri[k] ** 2) / 2), m = Math.hypot(e.lr[k] + e.rr[k], e.li[k] + e.ri[k]) / 2; o.mono = Math.min(o.mono, db(m / p)); } }
     }
     let t1 = performance.now(); const sq = S.plateModel(1, 64); o.ritz = performance.now() - t1; o.square = sq.omega.slice(0, 6);
-    const fine = S.plateModel(.78, 64, 26).omega; o.conv = Math.max(...S.MODELS.plate.omega.map((w, i) => Math.abs(w / fine[i] - 1)));
+    const fine = S.plateModel(.78, 96, 26).omega; o.conv = Math.max(...S.MODELS.plate.omega.map((w, i) => Math.abs(w / fine[i] - 1)));
     return o;
   });
   const f = (a, d = 3) => a.map(v => v.toFixed(d)).join(' ');
@@ -119,8 +119,8 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
     return { worst, unlabelled: [...document.querySelectorAll('input')].filter(i => !i.labels.length).length }; });
   check('39 contrast and labels', a11y.worst >= 4.5 && !a11y.unlabelled, 'lowest contrast ' + a11y.worst.toFixed(1));
   const seen = new Set(); let ring = true; await page.evaluate(() => { document.activeElement.blur(); });
-  for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); const r = await page.evaluate(() => { const e = document.activeElement; if (e === document.body) return null; const t = e.type === 'radio' ? e.nextElementSibling : e; return [e.id || e.name, getComputedStyle(t).outlineStyle !== 'none']; }); if (r) { seen.add(r[0]); ring = ring && r[1]; } }
-  check('39 tab order and focus ring', ['shape', 'play', 'material', 'hard', 'size', 'width', 'drive', 'spec'].every(k => seen.has(k)) && ring, [...seen].join(' '));
+  for (let i = 0; i < 18; i++) { await page.keyboard.press('Tab'); const r = await page.evaluate(() => { const e = document.activeElement; if (e === document.body) return null; const t = e.type === 'radio' ? e.nextElementSibling : e; return [e.id || e.name, getComputedStyle(t).outlineStyle !== 'none']; }); if (r) { seen.add(r[0]); ring = ring && r[1]; } }
+  check('39 tab order and focus ring', ['shape', 'mode', 'play', 'material', 'hard', 'size', 'width', 'drive', 'count', 'surface', 'grid', 'spec'].every(k => seen.has(k)) && ring, [...seen].join(' '));
   check('40 no Math.random, no network', !/Math\.random/.test(fs.readFileSync(file, 'utf8')) && !reqs.length, '');
   for (const [w, h] of [[1440, 900], [1280, 720]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
     check('layout ' + w + ' fits the window', await page.evaluate(() => [...document.querySelectorAll('canvas')].every(c => c.getBoundingClientRect().bottom <= innerHeight && c.clientHeight > 80)), ''); }

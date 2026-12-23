@@ -1,7 +1,8 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1 built and reviewed, awaiting the user's listening check (criteria 9 and 52). M2 not started.
+Progress: M1 and M2 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
+Listening checks 9, 18 and 52 and the laptop timing check 48 are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -31,15 +32,20 @@ a huge steel hit that morphs into stone; creaking wood scrapes; bowed-metal dron
 - The brief uses drag both to sketch and to scrape on one canvas, so the canvas has a **Draw / Play switch** [P].
   Draw has three sub-tools: **Outline** (replaces the shape), **Hole** and **Scale**. Releasing the pointer commits.
   Committing an outline returns to Play; holes and scaling stay in Draw so several edits can follow [P].
+- After a cut, the object keeps its original frame, so its size and pitch reference do not shift; dropped pieces stay dropped [P].
+- Solved results are remembered, so undo and switching detail or model back are instant. If a solve fails, the previous object returns [P].
 - A hole that crosses the edge simply cuts that part away. A hole that would remove the whole shape is refused [P].
 - Draw: a freehand closed outline, or a starter (bar, plate, bell section, disc, tube, irregular shard) [B].
   Cut holes and scale the shape [B]. Undo steps back through outline, hole and scale edits [P].
 - Releasing the pointer closes the outline with a straight line. Self-crossing outlines are filled as one
   solid area. If the result has separate pieces, the largest is kept and a message says so [P].
-- An outline or neck narrower than 2 grid cells is refused, with a message saying what to change [P].
+- An outline or neck too narrow for the standard grid (below roughly 2 to 4% of the longest side, depending on where it falls) is refused, with a message
+  saying what to change. Sharp tips thinner than 2 cells are trimmed for the solver only [P].
+- An outline can also be placed corner by corner, by mouse, touch or keyboard; the first corner closes it. Holes too [P, added].
 - Scaling changes pitch only: larger is lower, and no new solve is needed. Pitch is proportional to
   1 / size, as if thickness scaled too. Drawn size counts: an outline drawn twice as large on the canvas sounds an
   octave lower. 100% is the default plate's longest side. Range 25% to 400%, which is two octaves each way [P].
+- Pointing at a mode bar shows that mode's pattern on the object for as long as you stay on it [P, added].
 - On commit, the first 6 mode shapes play briefly as two-colour nodal patterns [B; count P]. With reduced
   motion they appear as still thumbnails [P].
 - Sounds already ringing keep their old shape when a new one is committed [P].
@@ -183,7 +189,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 96 x 96: full square / blob | 2.6 / 1.2 s | 3.6 / 1.5 s |
 
 ### 5.2 Presets
-- Bar and tube use free-bar formulas; disc uses tabulated free circular plate values; bell uses a table of bell
+- Bar and tube use free-bar formulas; disc uses the exact Bessel solution of a free circular plate, calculated in the page; bell uses a table of bell
   partials with authored strike-position gains. These skip the solver [B].
 - A free rectangular plate has no exact formula. It is calculated in the page for
   uncut rectangles (decision 22); the M2 solver handles everything else [P].
@@ -215,6 +221,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   - Balance: from how strongly the mode moves at two virtual mics placed at unequal spots on the object. Low modes stay nearer the centre.
   - Lean: the contact point shifts the whole image towards the side that was struck.
   - Phase: each mode reaches left and right up to 35 degrees either side of centre, which gives even a single ringing mode some width.
+  - Centring: the average lean of an object's lowest modes is removed, so any drawn outline sits in the middle.
   - Limits: balance and phase are capped so that no mode loses more than 3 dB in mono.
   - A Stereo width control runs from 20% to 100%. It never reaches mono.
   - Contact mic and limiter process both channels; the limiter is linked so the image does not shift.
