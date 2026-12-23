@@ -183,7 +183,7 @@ input:disabled{opacity:.45}
       <input id="count" type="range" min="48" max="96" step="16" value="64"></div>
     <div class="twin">
       <div class="ctl"><label for="rollrate">Roll rate <output id="rollrateO" for="rollrate"></output></label><input id="rollrate" type="range" min="5" max="40" value="18"></div>
-      <div class="ctl"><label for="rolltime">Length <output id="rolltimeO" for="rolltime"></output></label><input id="rolltime" type="range" min="1" max="30" value="8" aria-label="Roll length"></div>
+      <div class="ctl"><label for="rolltime"><span class="sr">Roll </span>Length <output id="rolltimeO" for="rolltime"></output></label><input id="rolltime" type="range" min="1" max="30" value="8"></div>
     </div>
   </div>
   <div class="pair">
@@ -253,7 +253,7 @@ class Voice {
     this.aim(e); this.g.set(this.tg); this.top = 0; this.fresh = true; this.moving = 0;
     this.id = e.id; this.rev = e.rev; this.model = e.model; this.n = m; this.len = e.len || 0; this.pos = 0; this.fade = -1; this.energy = 1e9; this.on = true;
     this.bow = e.type === 'bow'; this.roll = e.type === 'roll'; this.held = e.type !== 'strike'; this.scrape = this.bow || e.type === 'scrape'; this.lag = this.bow ? 0.05 : 0.014; this.fine = true;
-    this.gap = e.gap || 0; this.burst = Math.max(1, Math.round(e.burst / e.gap)) || 0; this.hits = 0; this.due = 0; this.hitPos = this.hitLen = 0; this.hitAmp = 0; this.alts = e.alts || null; this.fast = 0; this.lift = this.liftT = 1; this.ups = e.ups || 0; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
+    this.gap = e.gap || 0; this.burst = Math.max(1, Math.round(e.burst / e.gap)) || 0; this.hits = 0; this.due = 0; this.hitPos = this.hitLen = 0; this.hitAmp = 0; this.alts = e.alts || null; this.fast = 0; this.lift = this.liftT = 1; this.loss = this.hl = this.hm = this.hr = this.hs = 0; this.alt = null; this.ups = e.ups || 0; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
     this.rng = (e.seed | 0) || 1; this.y1 = this.y2 = this.z = this.dc = 0; this.noise = e.noise || 0; this.grit = e.grit || 0;
   }
   rnd() { let x = this.rng; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.rng = x; return (x >>> 0) / 4294967296; }
@@ -363,27 +363,33 @@ class Bank extends AudioWorkletProcessor {
   // Bow: stick-slip friction against the object's own velocity at the contact, solved within each sample.
   // The grip follows speed / (sticking speed): below 1 the hair sticks and chokes, 1 to 9 sings, above that it skates and squeals.
   bowing(v, F, N, s0, near, fading) {
+    if (!v.n) return false;
     const s1 = v.speed, stick = BOW_LEVEL * (0.04 + 0.12 * v.press), z = s1 * BOW_LEVEL / stick, n = v.n, k = 1 / sampleRate, L = this.L, R = this.R, W = this.W;
     let q = Math.min(1, Math.max(0, (z - 9) / 6)), low = v.l0[v.idx[0]], high = Math.min(low + 2.2, v.l0[v.idx[Math.min(n - 1, 14)]]); q = q * q * (3 - 2 * q);
     const at = low + (high - low) * q; let big = 1e-12, loss = 0, lead = v.idx[0];
     for (let j = 0; j < n; j++) { const i = v.idx[j], r = Math.exp(v.l0[i] - at); W[j] = v.tg[i] * 2 / (r + 1 / r); const p = W[j] * W[j]; if (p > big) { big = p; loss = v.sig[i]; lead = i; } }
-    const norm = 1 / Math.sqrt(big), pull = 7 * (30 + 3.5 * loss) * (0.6 + 1.1 * v.press) * k; let sum = 0;
+    if (v.fine) { v.loss = loss; v.hl = v.lr[lead]; v.hm = v.li[lead]; v.hr = v.rr[lead]; v.hs = v.ri[lead]; } v.loss += (loss - v.loss) * near;
+    const norm = 1 / Math.sqrt(big), touch = !this.dampAny ? 0 : v.model === this.dampModel ? this.damp[v.k[lead]] : this.dampMean, // the bow gives way under a damping finger
+      pull = 7 / (1 + touch / 6) * (30 + 3.5 * v.loss) * (0.6 + 1.1 * v.press) * k; let sum = 0;
     for (let j = 0; j < n; j++) { W[j] *= norm; const i = v.idx[j]; if (v.fine) v.bc[i] = W[j]; sum += v.bc[i] * v.bc[i]; }
     const up = 1 / (0.01 * sampleRate); // a lifted bow leaves the object in 10 ms, so it rings instead of being choked
     v.fine = false; const slew = near / N; let sumE = 0;
     // Paired modes can cancel under the bow and grow unheard by it, so energy well above the bow's own speed is bled off.
     v.fast = Math.max(s1 * BOW_LEVEL, (v.fast || 0) * (1 - N / sampleRate)); for (let j = 0; j < n; j++) { const m = v.idx[j]; sumE += v.re[m] * v.re[m] + v.im[m] * v.im[m]; }
-    const trim = 1 - Math.min(0.002, 0.0003 * Math.max(0, sumE / (3 * v.fast * v.fast + 1e-12) - 1));
+    const trim = 1 - Math.min(0.002, 0.0003 * Math.max(0, sumE / (3 * v.fast * v.fast + 1e-12) - 1)) * v.lift;
     for (let i = 0; i < N; i++) {
       const vb = BOW_LEVEL * (s0 + (s1 - s0) * (i + 1) / N), h = fading ? Math.max(0, v.fade - i) / this.fadeLen : 1, t0 = i / N; let vs = 0;
       for (let j = 0; j < n; j++) {
         const m = v.idx[j], c = v.pc[m] + (v.c[m] - v.pc[m]) * t0, s = v.ps[m] + (v.s[m] - v.ps[m]) * t0, x = trim * v.re[m], y = trim * v.im[m];
         v.re[m] = c * x - s * y; v.im[m] = s * x + c * y; v.bc[m] += (W[j] - v.bc[m]) * slew; vs += v.bc[m] * v.re[m];
       }
-      const want = vs - vb, B = sum * pull * vb * v.lift; let e = want;
-      for (let it = 0; it < 4; it++) { const t = e / stick, d = 1 + t * t; e -= (e + B * 2 * t / d - want) / (1 + B * 2 * (1 - t * t) / (d * d * stick)); }
-      const t = e / stick, J = -pull * v.lift * vb * 2 * t / (1 + t * t);
-      v.dc += 0.01 * (t / (1 + t * t) - v.dc); const hair = v.lift * 0.5 * vb * (t / (1 + t * t) - v.dc); v.lift = Math.max(0, Math.min(1, v.lift + (v.liftT ? up : -up))); let l = hair * v.lr[lead] - 0.3 * hair * v.li[lead], r = hair * v.rr[lead] - 0.3 * hair * v.ri[lead]; // the contact mic also hears the hair stick and slip
+      // The push is never quite zero: a bow that stops while still pressed chokes the object.
+      const push = pull * v.lift * Math.max(vb, 0.04 * BOW_LEVEL), want = vs - vb, B = sum * push; let e = want;
+      for (let it = 0; it < 4; it++) { const t = e / stick, d = 1 + t * t; e -= (e + B * 2 * t / d - want) / Math.max(0.25, 1 + B * 2 * (1 - t * t) / (d * d * stick)); e = want > 0 ? Math.min(want, Math.max(0, e)) : Math.max(want, Math.min(0, e)); }
+      const t = e / stick, J = -push * 2 * t / (1 + t * t);
+      v.dc += 0.01 * (t / (1 + t * t) - v.dc); const hair = v.lift * 0.5 * vb * (t / (1 + t * t) - v.dc); v.lift = Math.max(0, Math.min(1, v.lift + (v.liftT ? up : -up))); 
+      v.hl += (v.lr[lead] - v.hl) * slew; v.hm += (v.li[lead] - v.hm) * slew; v.hr += (v.rr[lead] - v.hr) * slew; v.hs += (v.ri[lead] - v.hs) * slew;
+      let l = hair * (v.hl - 0.3 * v.hm), r = hair * (v.hr - 0.3 * v.hs); // the contact mic also hears the hair stick and slip
       for (let j = 0; j < n; j++) {
         const m = v.idx[j], mu = v.mu[v.k[m]]; v.g[m] += (v.tg[m] - v.g[m]) * slew; const x = v.re[m] += v.bc[m] * J + v.g[m] * v.lift * F[i], y = v.im[m];
         v.lr[m] += (v.tlr[m] * mu - v.lr[m]) * slew; v.li[m] += (v.tli[m] * mu - v.li[m]) * slew; v.rr[m] += (v.trr[m] * mu - v.rr[m]) * slew; v.ri[m] += (v.tri[m] * mu - v.ri[m]) * slew;
@@ -1079,7 +1085,8 @@ async function strike(x, y, force) {
   else { try { await wakeAudio(); } catch { return; } perform(n); }
   audio.active = 1; idle = 0; kick();
 }
-function silence() { letGo(); dropDrone(); rolls.length = 0; stopPlaying(); if (job && job.hear) job.stop = true; waiting = null; perform({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(() => state.room); kick(); }
+let hushes = 0;
+function silence() { hushes++; letGo(); dropDrone(); rolls.length = 0; stopPlaying(); if (job && job.hear) job.stop = true; waiting = null; perform({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(() => state.room); kick(); }
 
 /* ===================== TAKES: GESTURE LOG, VARIATIONS, FILES ===================== */
 // Everything played goes through perform() as a note: { type, st, x, y, ... }. A take is a list of notes with the sample
@@ -1448,17 +1455,17 @@ const pressure = e => squeeze ? 1 : e && e.pointerType === 'pen' && e.pressure >
 async function startScrape(h, x, y, e, keep = false) {
   if (working) { say('Wait a moment, the object is still being worked out.'); return; }
   h.act = h.act === 'bow' ? 'bow' : 'scrape'; h.v = keep ? 0.3 : 0; h.on = true; show = null; h.x = x; h.y = y; h.trail = []; h.gid = ++gestures;
-  if (h.act === 'bow') dropDrone(); h.avg = h.v;
+  if (h.act === 'bow') dropDrone(); h.avg = h.v; h.seen = keep ? 1 : 0; // average speed sent so far, and how much of it is history
   const n = { type: h.act, st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), keep };
   if (!audio.bank) { try { await wakeAudio(); } catch { return; } if (!h.on) return; }
-  perform(n); if (keep) perform({ type: 'move', gid: h.gid, speed: h.v, press: pressure() }); audio.active = 1; idle = 0; kick();
+  h.live = true; perform(n); if (keep) perform({ type: 'move', gid: h.gid, speed: h.v, press: pressure() }); audio.active = 1; idle = 0; kick();
 }
 function moveScrape(h, at, e) {
   h.pen = { pointerType: e.pointerType, pressure: e.pressure };
   const p = toObject(...at), dt = Math.max(1, e.timeStamp - h.last) / 1000;
   if (!h.on) { h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp; if (p) startScrape(h, p.x, p.y, e); return; }
   const inst = Math.hypot(at[0] - h.lx, at[1] - h.ly) / unit() / dt / (h.act === 'bow' ? FULL_BOW : FULL_SPEED); // hand speed on screen, not object size
-  h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); h.avg += (h.v - h.avg) * Math.min(1, dt / 0.4); h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
+  h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); { const q = Math.min(1, dt / 0.4); h.avg += (bowSpeed(h.v) - h.avg) * q; h.seen += (1 - h.seen) * q; } h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
   if (!p) { h.v = 0; perform({ type: 'move', gid: h.gid, speed: h.act === 'bow' ? undefined : 0, press: pressure(e), lift: true }); return; } // lifted off the edge
   h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, speed: h.act === 'bow' ? bowSpeed(h.v) : h.v, press: pressure(e) });
 }
@@ -1467,8 +1474,8 @@ function dropDrone() { if (drone) { const d = drone; drone = null; perform({ typ
 async function startRoll(h, x, y, e) {
   if (working) { say('Wait a moment, the object is still being worked out.'); return; }
   Object.assign(h, { act: 'roll', on: true, x, y, gid: ++gestures, trail: [] }); show = null;
-  const n = { type: 'roll', st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), place: 0.012, ups: 1.5 };
-  if (!audio.bank) { try { await wakeAudio(); } catch { return; } }
+  const n = { type: 'roll', st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), place: 0.012, ups: 1.5 }, was = hushes;
+  if (!audio.bank) { try { await wakeAudio(); } catch { return; } if (was !== hushes) return; }
   perform(n); if (!h.on) perform({ type: 'release', gid: h.gid }); // let go while the sound was starting up
   rolls.push({ h, x, y, next: performance.now(), end: performance.now() + state.rollTime * 1000, gap: 1000 / state.rollRate, force: n.press }); audio.active = 1; idle = 0; kick();
 }
@@ -1481,8 +1488,8 @@ function startPair(roll) {
   const p = pair; if (!p) return; pair = null; clearTimeout(p.timer); if (!roll) return;
   const [a, b] = p.ids.map(id => holds.get(id)); if (!a || !b) return; const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, on = solid(state.object, x, y); b.act = 'pair'; startRoll(a, on ? x : a.x, on ? y : a.y, null); a.both = p.ids;
 }
-function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.on && h.act === 'bow' && holdBow && !letGo.busy) {
-    h.on = false; dropDrone(); const speed = Math.max(0.15, bowSpeed(h.avg)); perform({ type: 'move', gid: h.gid, speed, press: pressure(h.pen), keep: true }); drone = { gid: h.gid, x: h.x, y: h.y, press: state.pressure }; kick(); }
+function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.live && h.on && h.act === 'bow' && holdBow && !letGo.busy) {
+    h.on = false; dropDrone(); const speed = Math.max(0.15, h.avg / (h.seen || 1)); perform({ type: 'move', gid: h.gid, speed, press: pressure(h.pen), keep: true }); drone = { gid: h.gid, x: h.x, y: h.y, press: state.pressure }; kick(); }
   else if (h && h.on) { h.on = false; perform({ type: 'release', gid: h.gid }); } return h; }
 function damp(by, x, y) { // press the damping finger at an object point, or move it
   if (working) return; fingers.set(by, { x, y }); show = null; sendDamp(); kick();
@@ -1522,7 +1529,7 @@ function refresh() {
   $('sizeO').textContent = Math.round(state.size * 100) + '%'; $('widthO').textContent = Math.round(state.width * 100) + '%';
   $('driveO').textContent = (20 * Math.log10(state.drive)).toFixed(1) + ' dB'; $('countO').textContent = `up to ${state.count}`;
   $('blendO').textContent = state.blend ? `${Math.round(state.blend * 100)}% ${MATERIALS[state.materialB].name}` : `all ${mat.name}`; $('pressO').textContent = Math.round(state.pressure * 100) + '%'; $('fingerO').textContent = Math.round(state.finger * 100) + '% of a plate';
-  $('delayO').textContent = state.delay.toFixed(1) + ' s'; $('timeO').textContent = state.time.toFixed(1) + ' s'; $('rollrateO').textContent = state.rollRate + '/s'; $('rolltimeO').textContent = state.rollTime.toFixed(1) + ' s';
+  $('delayO').textContent = state.delay.toFixed(1) + ' s'; $('timeO').textContent = state.time.toFixed(1) + ' s'; $('rollrateO').textContent = state.rollRate + '/s'; $('rolltimeO').textContent = state.rollTime.toFixed(1) + ' s'; for (const id of ['delay', 'time', 'rollrate', 'rolltime']) $(id).setAttribute('aria-valuetext', id === 'rollrate' ? state.rollRate + ' per second' : $(id + 'O').textContent);
   $('matinfo').textContent = modes.length ? `Rings for about ${(6.91 / body.sigma).toPrecision(2)} s at ${hz(body.f)}` + (state.morph ? `, turning into ${MATERIALS[state.materialB].name.toLowerCase()} at ${hz(body.f1)}.` : '.') : 'This object is too small to be heard.';
   for (const r of document.getElementsByName('shape')) r.checked = r.value === state.object.kind;
   undoable(); sendMutes();
@@ -1703,7 +1710,7 @@ function finish(e) { // ends the drawing or scaling pointer
 }
 play.addEventListener('pointerup', e => { if (tool === 'play') { rightButton(e, [e.offsetX, e.offsetY]); if (e.pointerType !== 'mouse' || !(e.buttons & 1)) release(e); } else finish(e); });
 play.addEventListener('pointercancel', e => {
-  endHold(e.pointerId); undamp(e.pointerId); undamp('right'); if ((scaling || draft || {}).id === e.pointerId) { const corners = path && path.corners ? path : null; cancelGesture(); path = corners; undoable(); } kick();
+  startPair(false); letGo.busy = true; endHold(e.pointerId); letGo.busy = false; rights = null; undamp(e.pointerId); undamp('right'); if ((scaling || draft || {}).id === e.pointerId) { const corners = path && path.corners ? path : null; cancelGesture(); path = corners; undoable(); } kick();
 });
 play.addEventListener('contextmenu', e => e.preventDefault()); // the right button is the damping finger
 play.addEventListener('pointerleave', () => { hover = null; idle = 0; kick(); });

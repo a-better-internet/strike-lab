@@ -1,7 +1,7 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1 to M5 built. M2 was built early at the user's request, because drawing is critical to the instrument.
+Progress: M1 to M5 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
 Listening checks 9, 18, 25, 33, 38 and 52, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
@@ -119,7 +119,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   Letting go early still plays the whole burst. Pressure sets the force. Each hit varies slightly in place, force and length [P].
 - **Bow hold:** a drag stops at the canvas edge, so long drones need constant circling. A "Hold bow" toggle keeps the
   last speed and pressure going until pressed again [P, added feature].
-  The slider and F still change its pressure. A new bow replaces it; Escape, stopping a recording or drawing ends it [P].
+  The slider and F still change its pressure. A new bow replaces it; Escape, stopping a recording, drawing or leaving the window ends it. A damping finger makes any bow give way [P].
 - **Keyboard:** arrows move a strike cursor, Enter strikes (hold for force), Escape silences everything. The tool selector
   makes Enter scrape, bow, damp or roll at the cursor instead, at a set speed [P].
 - Clicks outside the shape or inside a hole make no sound; the pointer shows this [P].
