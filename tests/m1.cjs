@@ -115,12 +115,12 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
   // 39 accessibility, 40 purity
   const a11y = await page.evaluate(() => { const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
     const bg = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)') return c; } }; let worst = 99;
-    for (const e of document.querySelectorAll('h1,h2,p:not([hidden]),label,output,span,legend')) { if (!e.textContent.trim()) continue; const a = lum(getComputedStyle(e).color), b = lum(bg(e)); worst = Math.min(worst, (Math.max(a, b) + .05) / (Math.min(a, b) + .05)); }
-    return { worst, unlabelled: [...document.querySelectorAll('input')].filter(i => !i.labels.length).length }; });
+    for (const e of document.querySelectorAll('h1,h2,p:not([hidden]),label,output,span,legend,select,button:not([disabled]):not([hidden])')) { if (!e.textContent.trim()) continue; const a = lum(getComputedStyle(e).color), b = lum(bg(e)); worst = Math.min(worst, (Math.max(a, b) + .05) / (Math.min(a, b) + .05)); }
+    return { worst, unlabelled: [...document.querySelectorAll('input,select')].filter(i => !i.labels.length).length }; });
   check('39 contrast and labels', a11y.worst >= 4.5 && !a11y.unlabelled, 'lowest contrast ' + a11y.worst.toFixed(1));
-  const seen = new Set(); let ring = true; await page.evaluate(() => { document.activeElement.blur(); });
+  await page.check('#morph'); const seen = new Set(); let ring = true; await page.evaluate(() => { document.activeElement.blur(); });
   for (let i = 0; i < 30; i++) { await page.keyboard.press('Tab'); const r = await page.evaluate(() => { const e = document.activeElement; if (e === document.body) return null; const t = e.type === 'radio' ? e.nextElementSibling : e; return [e.id || e.name, getComputedStyle(t).outlineStyle !== 'none']; }); if (r) { seen.add(r[0]); ring = ring && r[1]; } }
-  check('39 tab order and focus ring', ['shape', 'mode', 'play', 'material', 'hard', 'size', 'width', 'drive', 'count', 'surface', 'grid', 'spec'].every(k => seen.has(k)) && ring, [...seen].join(' '));
+  check('39 tab order and focus ring', ['shape', 'mode', 'play', 'material', 'hard', 'size', 'width', 'drive', 'count', 'surface', 'grid', 'spec', 'act', 'blend', 'matB', 'morph', 'delay', 'time', 'press', 'finger', 'room'].every(k => seen.has(k)) && ring, [...seen].join(' ')); await page.uncheck('#morph');
   check('40 no Math.random, no network', !/Math\.random/.test(fs.readFileSync(file, 'utf8')) && !reqs.length, '');
   for (const [w, h] of [[1440, 900], [1280, 720]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
     check('layout ' + w + ' fits the window', await page.evaluate(() => [...document.querySelectorAll('canvas')].every(c => c.getBoundingClientRect().bottom <= innerHeight && c.clientHeight > 80)), ''); }

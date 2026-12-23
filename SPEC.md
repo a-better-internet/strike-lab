@@ -1,7 +1,7 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1, M2 and M3 built. M2 was built early at the user's request, because drawing is critical to the instrument.
+Progress: M1, M2 and M3 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
 Listening checks 9, 18, 25 and 52, the laptop timing check 48 and the real touch and trackpad check 24 are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
@@ -99,6 +99,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   after 70 ms, so a tap does not choke ringing sound. A sustained roll by mouse or trackpad uses the Roll tool [P].
 - **Two-finger tap on touch:** both fingers down within 80 ms and neither moving more than 10 px [P].
 - **Damping finger:** mode strength is averaged over the finger's radius; a larger finger damps harder and reaches more modes.
+  Several damping fingers add up. Either button may go down first, so a damped object can be struck or scraped.
   Sounds left from a previous object are damped evenly, because the finger has no position on them [P].
 - **Scrape speed** is the hand's speed on the canvas, in plate lengths per second; 3 is full speed. Holding still fades
   the scrape out; leaving the object lifts the contact until the drag returns [P].
@@ -161,7 +162,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 12 | Own limiter, in a second worklet node after the room, ceiling -1 dBFS | The built-in compressor is not a true limiter and can differ by browser | P |
 | 13 | Solver starts from a fixed seed and uses a block method | Symmetric shapes have paired modes that must be found, in the same form, every time | P |
 | 14 | Material pitch and damping are tuned for character | Steel, aluminium and glass carry sound at nearly the same speed, and real rubber would fall below hearing | B (section 7), detail P |
-| 15 | Mode bars: click mutes, Shift+click solos; M and S do the same from the keyboard. This state is part of the object and of exports | Brief says "mutes or solos" without saying how | B, detail P |
+| 15 | Mode bars: click mutes, Shift+click solos; M and S do the same from the keyboard; on touch a tap mutes and a long touch solos. A sound left from a previous object keeps the mutes it had. A solo is ignored while its mode is outside the current mode count or size. This state is part of the object and of exports | Brief says "mutes or solos" without saying how | B, detail P |
 | 16 | A variation re-performs the whole take | Covers scrapes and bows as well as hits; for clinks, record one hit | P |
 | 17 | Material strip in the right column | The brief says both beneath the canvas (section 3) and right column (section 5); this leaves the canvas more height | B, resolves conflict |
 | 18 | Poisson's ratio 0.3 for all materials | Free-plate ratios depend on it; one value means material changes never need a new solve | P |
