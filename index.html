@@ -34,7 +34,8 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 .pick:hover span{border-color:var(--edge)}
 .pick input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .pick input:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
-.keys{margin:0 0 0 auto;color:var(--muted)}
+.keys{position:absolute;left:16px;right:16px;bottom:9px;margin:0;color:var(--muted);font-size:13px;pointer-events:none}
+#panels{margin-left:auto;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .seg{display:flex}
 .seg .pick+.pick{margin-left:-1px}
@@ -42,15 +43,38 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 #bar>*{pointer-events:auto;flex:none}
 #bar #status{flex:1 1 220px;min-width:0;pointer-events:none;margin:0;color:var(--text)}
 #tools[hidden],#acts[hidden],#unmute[hidden]{display:none}
-#undo{font:inherit;color:var(--text);padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer}
-#undo:hover{border-color:var(--edge)}
-#undo:disabled{color:var(--edge);cursor:default;border-color:var(--line)}
+#undo,.btn{font:inherit;color:var(--text);padding:7px 14px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer}
+#undo:hover,.btn:hover{border-color:var(--edge)}
+#undo:disabled,.btn:disabled{color:var(--edge);cursor:default;border-color:var(--line)}
 .pair{display:flex;flex-wrap:wrap;gap:20px}
 #stage{grid-area:stage;position:relative;background:var(--bench);min-height:0;overflow:hidden}
 #play{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #play:focus-visible{outline-offset:-4px}
-#side{grid-area:side;padding:12px 24px;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:10px}
+#side[hidden],#side2[hidden],.btn[hidden],progress[hidden],.trim[hidden]{display:none}
+#side,#side2{grid-area:side;padding:12px 24px;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:10px}
 #side legend{margin-bottom:5px}
+#side2{gap:26px}
+#side2 p{margin:10px 0 0}
+.quiet{color:var(--muted)}
+.btn.main:not(:disabled),.btn.live{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.acts progress{flex:1;accent-color:var(--accent)}
+.gap{margin-top:12px}
+.save{display:flex;align-items:end;gap:12px}
+.save .ctl{flex:1}
+#presets{list-style:none;margin:10px 0 0;padding:0}
+#presets li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+#presets span{flex:1;overflow-wrap:anywhere}
+.row.lanebar{align-items:center;justify-content:flex-start;margin-bottom:6px;gap:8px}
+#strip .btn{padding:3px 12px;flex:none}
+#recinfo{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.lanebox{position:relative;flex:1 1 0;min-height:0}
+#strip #lane{position:absolute;inset:0;height:100%}
+.trim{position:absolute;top:0;bottom:0;width:22px;margin-left:-11px;cursor:ew-resize;touch-action:none;user-select:none}
+.trim::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:4px;background:var(--text);border-radius:2px}
+.trim span{position:absolute;top:2px;white-space:nowrap;font-size:13px;padding:0 5px;border-radius:3px;background:var(--panel);color:var(--text);font-variant-numeric:tabular-nums}
+#trimA span{left:15px}
+#trimB span{right:15px}
 .mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 24px;align-items:end}
 .twin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -60,7 +84,7 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:5px 8px;width:100%}
 input:disabled{opacity:.45}
 #modeinfo{overflow:hidden;text-overflow:ellipsis}
-.row>span{white-space:nowrap}
+.row>span{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #unmute{font:inherit;font-size:13px;color:var(--text);background:none;border:0;padding:0 4px;text-decoration:underline;cursor:pointer}
 .mats .pick span{text-align:center;padding:5px 2px;border-top:6px solid var(--sw)}
 .mats .pick input:checked+span{border-top-color:var(--sw)}
@@ -68,23 +92,34 @@ input:disabled{opacity:.45}
 .ctl label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:3px}
 .ctl output{font-weight:400;color:var(--muted)}
 .ctl input{width:100%;margin:0;height:22px;accent-color:var(--accent)}
-#strip{grid-area:strip;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,2fr) 130px;gap:20px;padding:14px 20px;border-top:1px solid var(--line);height:210px}
+.ctl input[type=text],.ctl input[type=number]{font:inherit;height:auto;color:var(--text);background:var(--panel);border:1px solid var(--edge);border-radius:4px;padding:5px 8px}
+#strip{grid-area:strip;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,2.2fr) minmax(0,2.2fr) 130px;gap:20px;padding:14px 20px;border-top:1px solid var(--line);height:210px}
 #strip>section{display:flex;flex-direction:column;min-width:0;min-height:0}
 #strip canvas{flex:1 1 0;height:0;min-height:0;width:100%;background:var(--bench);border-radius:4px;display:block}
 .row{display:flex;justify-content:space-between;gap:12px}
 #modeinfo{color:var(--muted);white-space:nowrap}
 #error{grid-column:1/-1;margin:0;padding:10px 20px;background:var(--error)}
 #error[hidden]{display:none}
+@media(max-width:1199px){
+  #strip #wav{display:none}
+  #strip{grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) 124px}
+  .row>#recinfo{white-space:normal;font-size:13px;line-height:1.2}
+}
 @media(max-width:899px){
   body{display:block;height:auto}
   header{flex-wrap:wrap;gap:12px}
-  #stage{height:58vh;min-height:300px}
-  #bar{flex-wrap:wrap;gap:8px}
+  #stage{display:flex;flex-direction:column}
+  #bar{position:static;flex-wrap:wrap;gap:8px}
+  #play{position:relative;flex:none;height:46vh;min-height:300px}
   #bar #status{flex-basis:100%}
   .starters{flex:0 1 auto;flex-wrap:wrap}
   #side{border-left:0;overflow:visible}
   #strip{height:auto;grid-template:none/minmax(0,1fr)}
   #strip canvas{height:120px;flex:none}
+  .lanebox{height:120px;flex:none}
+  #side2{border-left:0;overflow:visible}
+  #panels{margin-left:0}
+  .keys{position:static;padding:0 16px 10px}
 }
 </style>
 </head>
@@ -92,7 +127,9 @@ input:disabled{opacity:.45}
 <header>
   <h1>Strike Lab</h1>
   <fieldset class="starters" id="starters"><legend>Start from</legend></fieldset>
-  <p class="keys">Keys: arrows, Enter, F to press harder, Escape to silence</p>
+  <fieldset class="seg" id="panels"><legend class="sr">Right-hand page</legend>
+    <label class="pick"><input type="radio" name="panel" value="sound" checked><span>Sound</span></label>
+    <label class="pick"><input type="radio" name="panel" value="vary"><span>Variations and presets</span></label></fieldset>
 </header>
 <main id="stage">
   <div id="bar">
@@ -109,6 +146,7 @@ input:disabled{opacity:.45}
   </div>
   <canvas id="play" tabindex="0" role="application"
     aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape or damp when that gesture is chosen. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
+  <p class="keys">Keys: arrows, Enter, F to press harder, R to record, Escape to silence</p>
 </main>
 <aside id="side" aria-label="Sound controls">
   <fieldset><legend>Material</legend>
@@ -151,8 +189,32 @@ input:disabled{opacity:.45}
       <label class="pick"><input type="radio" name="surface" value="membrane"><span>Membrane</span></label></div></fieldset>
   </div>
 </aside>
+<aside id="side2" aria-label="Variations and presets" hidden>
+  <fieldset><legend>Variations of the take</legend>
+    <div class="grid">
+      <div class="ctl"><label for="name">File name</label><input id="name" type="text" value="strike" maxlength="60" autocomplete="off" spellcheck="false"></div>
+      <div class="twin"><div class="ctl"><label for="n">How many</label><input id="n" type="number" min="1" max="50" value="12"></div>
+        <div class="ctl"><label for="seed">Seed</label><input id="seed" type="number" min="0" step="1" value="1"></div></div>
+    </div>
+    <div class="ctl gap"><label for="amount">Amount <output id="amountO" for="amount"></output></label><input id="amount" type="range" min="0" max="100" value="25"></div>
+    <p id="jit" class="num quiet"></p>
+    <div class="acts"><button id="zip" class="btn main" type="button" disabled>Export 12 as ZIP</button><button id="hearvar" class="btn" type="button" disabled>Play variation 1</button><button id="wav2" class="btn" type="button" disabled>Export the take as WAV</button></div>
+    <div class="acts"><progress id="progress" max="1" value="0" aria-label="Export progress" hidden></progress><button id="cancel" class="btn" type="button" hidden>Cancel</button></div>
+    <p id="varinfo" class="num" role="status"></p>
+    <p class="quiet">The same take, seed and settings always give the same files: 48 kHz, 24-bit stereo WAV.</p>
+  </fieldset>
+  <fieldset><legend>Presets</legend>
+    <div class="save"><div class="ctl"><label for="prename">Name</label><input id="prename" type="text" maxlength="60" autocomplete="off"></div><button id="presave" class="btn" type="button">Save this object</button></div>
+    <p id="prestat" role="status"></p>
+    <ul id="presets"></ul><p id="nopreset" class="quiet">None saved yet. A preset keeps the shape, its holes, the materials and every sound setting.</p>
+    <p id="prenote" class="quiet"></p>
+  </fieldset>
+</aside>
 <footer id="strip">
-  <section aria-label="Waveform"><h2>Waveform, left and right</h2><canvas id="wave" aria-hidden="true"></canvas></section>
+  <section aria-label="Waveform"><h2>Waveform</h2><canvas id="wave" aria-hidden="true"></canvas></section>
+  <section aria-label="Record lane"><div class="row lanebar"><button id="rec" class="btn" type="button">Record</button><button id="hear" class="btn" type="button" disabled>Play take</button><button id="wav" class="btn" type="button" disabled>Export WAV</button><span id="recinfo" class="num" role="status"></span></div>
+    <div class="lanebox"><canvas id="lane" aria-hidden="true"></canvas>
+      <div id="trimA" class="trim" role="slider" tabindex="0" aria-label="Trim start" hidden><span></span></div><div id="trimB" class="trim" role="slider" tabindex="0" aria-label="Trim end" hidden><span></span></div></div></section>
   <section aria-label="Modes"><div class="row"><h2>Modes</h2><span><button id="unmute" type="button" hidden>Unmute all</button> <span id="modeinfo" class="num" aria-live="polite"></span></span></div>
     <canvas id="spec" tabindex="0" role="application" aria-label="Mode spectrum. Left and right arrows inspect each mode, M mutes it, S solos it."></canvas></section>
   <section aria-label="Output level"><div class="row"><h2>Level</h2><span id="peak" class="num"></span></div><canvas id="meter" aria-hidden="true"></canvas></section>
@@ -181,7 +243,7 @@ class Voice {
     for (let i = 0; i < m; i++) { this.re[i] = this.im[i] = 0; this.k[i] = e.k[i]; this.l0[i] = e.l0[i]; this.l1[i] = e.l1[i]; this.fix[i] = e.fix[i]; this.idx[i] = i; }
     this.a0 = e.a0; this.a1 = e.a1; this.b0 = e.b0; this.b1 = e.b1; this.dm = e.dm;
     this.morph = e.morph; this.delay = e.delay; this.time = e.time; this.clock = 0; this.u = -1; this.damped = false;
-    this.aim(e); this.g.set(this.tg); this.fresh = true; this.moving = 0;
+    this.aim(e); this.g.set(this.tg); this.top = 0; this.fresh = true; this.moving = 0;
     this.id = e.id; this.rev = e.rev; this.model = e.model; this.n = m; this.len = e.len || 0; this.pos = 0; this.fade = -1; this.energy = 1e9; this.on = true;
     this.held = e.type === 'scrape'; this.scrape = this.held; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
     this.rng = (e.seed | 0) || 1; this.y1 = this.y2 = this.z = this.dc = 0; this.noise = e.noise || 0; this.grit = e.grit || 0;
@@ -200,8 +262,16 @@ class Bank extends AudioWorkletProcessor {
     this.damp = new Float64Array(MAXM); this.dampT = new Float64Array(MAXM); this.dampModel = null; this.dampWait = 0; this.dampOn = false; this.dampAny = false; this.dampMean = 0;
     this.mute = new Float64Array(MAXM).fill(1); this.muteModel = null; this.dampN = MAXM;
     if (p.mute) { this.handle({ type: 'mute', ...p.mute }, 0); }
+    this.seqs = new Float64Array(4096); this.sn = 0; this.done = 0; this.frames = new Float64Array(4096); // sample positions of logged gestures
     this.levels = new Float32Array(MAXM); this.lastStart = 0; this.resets = 0;
-    this.port.onmessage = ({ data: d }) => { if (d.type === 'poll') this.report(d); else this.handle(d, 0); };
+    this.port.onmessage = ({ data: d }) => { 
+      if (d.type === 'poll') this.report(d); else if (d.type !== 'stamps' && d.type !== 'mark') this.handle(d, 0);
+      if (this.done) this.stamps(); if (d.seq && this.sn < 4096) this.seqs[this.sn++] = d.seq;
+    };
+  }
+  stamps() { // sent from the message handler, never from process()
+    const out = []; for (let i = 0; i < this.done; i++) out.push(this.seqs[i], this.frames[i]);
+    this.seqs.copyWithin(0, this.done, this.sn); this.sn -= this.done; this.done = 0; this.port.postMessage({ stamps: out });
   }
   report(d) { // replies here, never from process()
     const L = this.levels; L.fill(0); let active = 0, held = 0;
@@ -271,6 +341,7 @@ class Bank extends AudioWorkletProcessor {
   process(_, outputs) {
     const outL = outputs[0][0], outR = outputs[0][1], N = outL.length, L = this.L, R = this.R, F = this.F;
     while (this.qi < this.q.length && this.q[this.qi].at < currentFrame + N) { const e = this.q[this.qi++]; this.handle(e, Math.max(0, e.at - currentFrame)); }
+    while (this.done < this.sn) this.frames[this.done++] = currentFrame;
     const near = 1 - Math.exp(-N / (0.012 * sampleRate));
     if (this.dampAny) {
       if (this.dampWait > 0) this.dampWait -= N;
@@ -292,6 +363,7 @@ class Bank extends AudioWorkletProcessor {
       const mu = v.mu;
       if (v.fresh) { v.fresh = false; for (let i = 0; i < v.n; i++) { const m = mu[v.k[i]]; v.lr[i] = v.tlr[i] * m; v.li[i] = v.tli[i] * m; v.rr[i] = v.trr[i] * m; v.ri[i] = v.tri[i] * m; } }
       const fading = v.fade >= 0, f0 = v.fade, fl = this.fadeLen, glide = bend || v.moving > 0; if (v.moving > 0) v.moving -= N;
+      const floor = CULL * CULL * Math.min(1, v.top); // measured from this voice's own strongest mode, so soft hits keep their tails
       let energy = 0, keep = 0, bad = false;
       for (let j = 0; j < v.n; j++) {
         const k = v.idx[j]; let c = v.c[k], s = v.s[k], g = v.g[k], lr = v.lr[k], li = v.li[k], rr = v.rr[k], ri = v.ri[k];
@@ -312,7 +384,8 @@ class Bank extends AudioWorkletProcessor {
         const e = x * x + y * y;
         if (!(e < 1e6)) bad = true;                             // runaway or NaN
         v.re[k] = x; v.im[k] = y; energy += e;
-        if (exciting || e > CULL * CULL) v.idx[keep++] = k;
+        if (e > v.top) v.top = e;
+        if (exciting || e > floor) v.idx[keep++] = k;
       }
       v.n = keep; if (!exciting) v.energy = energy;
       if (fading) { v.fade -= N; if (v.fade <= 0) v.on = false; }
@@ -775,7 +848,7 @@ function objectModes(st) {
   const m = modelOf(st), A = MATERIALS[st.material], B = MATERIALS[st.materialB || st.material], b = st.blend || 0, ra = seeded(hash(st.material)), rb = seeded(hash(st.materialB || st.material)), out = [];
   const mix = blended(st, 0);
   for (let k = 0; k < m.omega.length && out.length < (st.count || 64); k++) {
-    const air = !!(m.air && m.air[k]), base = Math.log(BASE_HZ * m.omega[k] / (m.ref || REF) / st.size), tune = (mat, r) => base + (air ? 0 : Math.log(mat.pitch)) + (r * 2 - 1) * mat.detune * Math.LN2 / 1200;
+    const air = !!(m.air && m.air[k]), base = Math.log(BASE_HZ * m.omega[k] / (m.ref || REF) / st.size), tune = (mat, r) => base + (air ? 0 : Math.log(mat.pitch)) + ((r * 2 - 1) * mat.detune + (st.cents || 0) + (st.spread ? st.spread[k] : 0)) * Math.LN2 / 1200;
     const la = tune(A, ra()), lb = tune(B, rb()), f = Math.exp(la + (lb - la) * b), f1 = st.morph ? Math.exp(lb) : f;
     if (f > 20 && f < 0.45 * SR) out.push({ k, air, f, f1, sigma: air ? 25 + 0.01 * f : (mix.alpha + mix.beta * f * f) * (m.damp || 1) });
   }
@@ -877,13 +950,25 @@ async function buildGraph(ctx, options = {}) {
     for (const [r, g] of Object.entries(rooms)) { g.gain.setTargetAtTime(0, ctx.currentTime, 0.004); node.disconnect(g.conv); setTimeout(() => g.disconnect(), 80); delete rooms[r]; }
     setTimeout(() => setRoom(id()), 30); // once the bank's own fade is over
   };
-  setRoom(options.room || 'none', 0);
+  if (options.rooms) planRooms(ctx, node, lim, options.room || 'none', options.rooms); else setRoom(options.room || 'none', 0);
   return { bank: node, limiter: lim, setRoom, hushRoom };
 }
+// Offline, the room changes of a take are known in advance. Each Escape starts a fresh, empty room.
+function planRooms(ctx, node, lim, first, changes) {
+  const parts = [{ from: 0, to: Infinity, start: first, list: [] }];
+  for (const c of changes) { const p = parts[parts.length - 1]; if (c.hush) { p.to = c.t; parts.push({ from: c.t, to: Infinity, start: p.list.length ? p.list[p.list.length - 1].room : p.start, list: [] }); } else p.list.push(c); }
+  parts.forEach((p, i) => { for (const id of new Set([p.start, ...p.list.map(c => c.room)])) if (id !== 'none') {
+    const gate = new GainNode(ctx, { gain: i ? 0 : 1 }), conv = new ConvolverNode(ctx, { disableNormalization: true, buffer: roomImpulse(ctx, id) }), gain = new GainNode(ctx, { gain: !i && p.start === id ? ROOMS[id].wet : 0 });
+    node.connect(gate).connect(conv).connect(gain).connect(lim);
+    if (i) { gate.gain.setValueAtTime(1, p.from + 0.03); if (p.start === id) gain.gain.setTargetAtTime(ROOMS[id].wet, p.from + 0.03, 0.04); }
+    for (const c of p.list) gain.gain.setTargetAtTime(c.room === id ? ROOMS[id].wet : 0, c.t, 0.04);
+    if (p.to < Infinity) { gain.gain.setTargetAtTime(0, p.to, 0.004); gain.gain.setValueAtTime(0, p.to + 0.08); gate.gain.setValueAtTime(0, p.to); }
+  } });
+}
 // Offline render of ready-made events with the same processors.
-async function renderEvents(st, events, seconds, raw = false, guard = true) {
-  const ctx = new OfflineAudioContext(2, Math.round(seconds * SR), SR);
-  await buildGraph(ctx, { events: events.slice().sort((a, b) => a.at - b.at), raw, guard, drive: st.drive, room: st.room, mute: st.mute && { model: idOf(st), vec: st.mute } });
+async function renderEvents(st, events, seconds, raw = false, guard = true, rooms = []) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(seconds * SR), SR);
+  await buildGraph(ctx, { events: events.slice().sort((a, b) => a.at - b.at), raw, guard, drive: st.drive, room: st.room, rooms, mute: st.mute && { model: idOf(st), vec: st.mute } });
   const b = await ctx.startRendering();
   return [b.getChannelData(0), b.getChannelData(1)];
 }
@@ -898,9 +983,10 @@ function wakeAudio() {
       const g = await buildGraph(ctx, { drive: state.drive, room: state.room });
       const split = ctx.createChannelSplitter(2);
       audio.taps = [0, 1].map(c => { const a = ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, c); return a; });
-      g.limiter.connect(split);
-      audio.bank = g.bank; audio.setRoom = g.setRoom; audio.hushRoom = g.hushRoom; sendDamp(); sendMutes();
-      g.bank.port.onmessage = ({ data }) => { audio.levels = data.levels; audio.active = data.active; audio.last = data; };
+      g.limiter.connect(split); audio.limiter = g.limiter;
+      audio.monitor = new GainNode(ctx); audio.monitor.connect(split); audio.monitor.connect(ctx.destination); // for listening back
+      audio.bank = g.bank; audio.setRoom = g.setRoom; audio.hushRoom = g.hushRoom; sendDamp(); audio.muteKey = null; sendMutes();
+      g.bank.port.onmessage = ({ data }) => { if (data.stamps) { stamped(data.stamps); return; } audio.levels = data.levels; audio.active = data.active; audio.last = data; };
     })();
     audio.ready.catch(err => {
       const box = document.getElementById('error'); box.hidden = false;
@@ -911,13 +997,107 @@ function wakeAudio() {
   return audio.ready;
 }
 async function strike(x, y, force) {
-  const e = strikeEvent(state, x, y, force);
+  const n = { type: 'strike', st: { ...state }, x, y, force };
   ripples.push({ x, y, force, t: performance.now() }); kick();
-  if (audio.bank) { if (audio.ctx.state !== 'running') audio.ctx.resume(); audio.sentAt = audio.ctx.currentTime; audio.mainMs = performance.now() - audio.upAt; send(e); }
-  else { try { await wakeAudio(); } catch { return; } send(e); }
+  if (audio.bank) { if (audio.ctx.state !== 'running') audio.ctx.resume(); audio.sentAt = audio.ctx.currentTime; audio.mainMs = performance.now() - audio.upAt; perform(n); }
+  else { try { await wakeAudio(); } catch { return; } perform(n); }
   audio.active = 1; idle = 0; kick();
 }
-function silence() { letGo(); waiting = null; send({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(() => state.room); kick(); }
+function silence() { letGo(); stopPlaying(); waiting = null; perform({ type: 'silence' }); if (audio.hushRoom) audio.hushRoom(() => state.room); kick(); }
+
+/* ===================== TAKES: GESTURE LOG, VARIATIONS, FILES ===================== */
+// Everything played goes through perform() as a note: { type, st, x, y, ... }. A take is a list of notes with the sample
+// position the engine gave each one. toEvent() is the only place notes become engine messages, live or offline.
+const rec = { mode: 'idle', log: [], seq: 0, st: null }; // idle, armed, on, busy
+const liveVoices = new Map();
+const MAX_TAKE = 60, MAX_TAIL = 30;
+function toEvent(n, voices) {
+  if (n.type === 'strike') return strikeEvent(n.st, n.x, n.y, n.force);
+  if (n.type === 'scrape') { const e = scrapeEvent(n.st, n.x, n.y, n.press, n.seed, 0, n.keep); voices.set(n.gid, { st: n.st, ms: objectModes(n.st), id: e.id }); return e; }
+  if (n.type === 'move' || n.type === 'release') {
+    const v = voices.get(n.gid); if (!v) return null;
+    if (n.type === 'release') { voices.delete(n.gid); return { type: 'release', id: v.id }; }
+    return n.x === undefined ? { type: 'move', id: v.id, speed: n.speed, press: n.press } : moveEvent(v.st, v.ms, v.id, n.x, n.y, n.speed, n.press);
+  }
+  if (n.type === 'damp') { // several fingers add up
+    let e = { type: 'damp' };
+    for (const f of n.points) { const d = dampEvent(n.st, f.x, f.y, 0, (a, b) => solid(n.st.object, a, b)); if (e.vec) d.vec.forEach((v, k) => { e.vec[k] += v; }); else e = d; }
+    return e;
+  }
+  if (n.type === 'mute') return { type: 'mute', model: idOf(n.st), vec: n.vec };
+  if (n.type === 'drive') return { type: 'drive', value: n.value };
+  if (n.type === 'silence') return { type: 'silence' };
+  return null; // room changes belong to the graph, not the bank
+}
+function perform(n) {
+  if (rec.mode === 'armed' && audio.bank && (n.type === 'strike' || n.type === 'scrape')) startTake();
+  const e = toEvent(n, liveVoices), keep = rec.mode === 'on' && (n.type === 'room' || e) && !((n.type === 'move' || n.type === 'release') && !rec.gids.has(n.gid));
+  if (keep) { n.seq = ++rec.seq; rec.log.push(n); if (n.type === 'scrape') rec.gids.add(n.gid); }
+  if (e || keep) send({ ...(e || { type: 'mark' }), seq: keep ? n.seq : 0 });
+}
+function stamped(pairs) { for (let i = 0; i < pairs.length; i += 2) { const n = rec.log.findLast(n => n.seq === pairs[i]); if (n) n.at = pairs[i + 1]; } }
+
+// Variation amounts: 25% is the default, 100% the most.
+const JITTER = { place: [0.04, 0.2], force: [2, 9], cents: [15, 100], spread: [2, 15] };
+const jitter = a => Object.fromEntries(Object.entries(JITTER).map(([k, [d, m]]) => [k, a <= 0.25 ? d * a / 0.25 : d + (m - d) * (a - 0.25) / 0.75]));
+function nearestSolid(o, x, y) {
+  if (solid(o, x, y)) return { x, y };
+  for (let r = 0.003; r < 1.6; r += 0.003) for (let i = 0, n = 16 + Math.round(r * 400); i < n; i++) { const a = 2 * Math.PI * i / n, p = x + r * Math.cos(a), q = y + r * Math.sin(a); if (solid(o, p, q)) return { x: p, y: q }; }
+  return { x, y };
+}
+// Re-performs a whole log with seeded changes. Damping and control changes stay as they were.
+function vary(log, seed, index, amount) {
+  const r = seeded(hash(`${seed}/${index}`)), u = () => r() * 2 - 1, j = jitter(amount), paths = new Map();
+  const cents = u() * j.cents, spread = Float64Array.from({ length: 96 }, () => u() * j.spread), tuned = new Map();
+  const st = s => { if (!tuned.has(s)) tuned.set(s, { ...s, cents, spread }); return tuned.get(s); };
+  return log.map(n => {
+    if (n.type === 'strike') { const x = n.x + u() * j.place, y = n.y + u() * j.place, d = u() * j.force; return { ...n, ...nearestSolid(n.st.object, x, y), force: n.force + d / 24, st: st(n.st) }; }
+    if (n.type === 'scrape') paths.set(n.gid, { dx: u() * j.place, dy: u() * j.place, press: Math.pow(10, u() * j.force / 20), o: n.st.object });
+    const p = paths.get(n.gid); if (!p || (n.type !== 'scrape' && n.type !== 'move')) return n;
+    const m = { ...n, press: Math.min(1, n.press * p.press) }; if (n.x !== undefined) Object.assign(m, nearestSolid(p.o, n.x + p.dx, n.y + p.dy));
+    if (n.type === 'scrape') { m.seed = `${n.seed}/${seed}/${index}`; m.st = st(n.st); } return m;
+  });
+}
+// Renders a take from its log. Returns the whole performance and where its tail has faded by 60 dB.
+async function renderTake(take, log = take.log, atLeast = 0) {
+  const voices = new Map(), events = [], rooms = [], last = log.reduce((a, n) => Math.max(a, n.at), 0) / SR; let sigma = Infinity, wet = take.st.room;
+  for (const n of log) {
+    if (n.type === 'room' || n.type === 'silence') { rooms.push({ t: n.at / SR, room: n.value, hush: n.type === 'silence' }); if (n.type === 'room' && (ROOMS[n.value].seconds || 0) > (ROOMS[wet].seconds || 0)) wet = n.value; }
+    const e = toEvent(n, voices); if (!e) continue; e.at = n.at; events.push(e);
+    if (e.k) for (let i = 0; i < e.k.length; i++) for (const [a, b, l] of [[e.a0, e.b0, e.l0], [e.a1, e.b1, e.l1]]) sigma = Math.min(sigma, e.fix[i] >= 0 ? e.fix[i] : (Math.exp(a) + Math.exp(b + 2 * l[i])) * e.dm);
+  }
+  const loud = log.reduce((a, n) => n.type === 'drive' ? Math.max(a, n.value) : a, take.st.drive), most = last + MAX_TAIL; // drive lifts quiet tails
+  let seconds = Math.min(most, Math.max(atLeast, last + (66 + 15 * Math.log10(loud)) / 8.686 / sigma + 1.3 * (ROOMS[wet].seconds || 0) + 0.2));
+  for (;;) {
+    const [L, R] = await renderEvents(take.st, events, seconds, false, true, rooms); let pk = 0, end = 0;
+    for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    for (let i = L.length - 1; i > 0; i--) if (Math.abs(L[i]) > pk * 0.001 || Math.abs(R[i]) > pk * 0.001) { end = i + 1; break; }
+    if (end > L.length - 480 && seconds < most) { seconds = most; continue; } // still ringing: allow the longest tail
+    return { L, R, peak: pk, end: Math.min(L.length, end + 480) };
+  }
+}
+function cut(r, from, to) { // the trimmed part, with 5 ms fades so that an edge never clicks
+  const a = Math.round(from * SR), b = Math.max(a + 1, Math.min(r.L.length, to === null ? r.end : Math.round(to * SR))), n = b - a, f = Math.min(240, n >> 1);
+  return [r.L, r.R].map(x => { const o = x.slice(a, b); for (let i = 0; i < f; i++) { if (a) o[i] *= i / f; o[n - 1 - i] *= i / f; } return o; });
+}
+function wavFile([L, R]) { // 48 kHz, 24-bit, stereo
+  const n = L.length, b = new ArrayBuffer(44 + n * 6), v = new DataView(b), u = new Uint8Array(b), text = (o, s) => { for (let i = 0; i < s.length; i++) u[o + i] = s.charCodeAt(i); };
+  text(0, 'RIFF'); v.setUint32(4, 36 + n * 6, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 6, true); v.setUint16(32, 6, true); v.setUint16(34, 24, true); text(36, 'data'); v.setUint32(40, n * 6, true);
+  for (let i = 0, o = 44; i < n; i++) for (const c of [L, R]) { const s = Math.max(-8388608, Math.min(8388607, Math.round(c[i] * 8388607))); u[o++] = s; u[o++] = s >> 8; u[o++] = s >> 16; }
+  return u;
+}
+const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n; });
+function zipFile(files) { // [{ name, data }], stored without compression, fixed date so equal takes give equal bytes
+  const out = [], dir = []; let at = 0;
+  for (const { name, data } of files) {
+    let c = -1; for (let i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ c >>> 8; c = ~c >>> 0;
+    const id = new TextEncoder().encode(name), head = (sig, extra) => { const h = new Uint8Array(extra + id.length), v = new DataView(h.buffer), o = sig === 0x02014b50 ? 2 : 0; v.setUint32(0, sig, true); if (o) v.setUint16(4, 20, true);
+      v.setUint16(4 + o, 20, true); v.setUint16(6 + o, 0x800, true); v.setUint16(12 + o, 0x5C21, true); v.setUint32(14 + o, c, true); v.setUint32(18 + o, data.length, true); v.setUint32(22 + o, data.length, true); v.setUint16(26 + o, id.length, true); if (o) v.setUint32(42, at, true); h.set(id, extra); return h; };
+    const h = head(0x04034b50, 30); dir.push(head(0x02014b50, 46)); out.push(h, data); at += h.length + data.length;
+  }
+  const size = dir.reduce((a, d) => a + d.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, dir.length, true); e.setUint16(10, dir.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new Blob([...out, ...dir, e.buffer], { type: 'application/zip' });
+}
 
 /* ===================== DRAWING ===================== */
 const $ = id => document.getElementById(id);
@@ -1109,6 +1289,24 @@ function drawWave() {
   return pk;
 }
 const toDb = v => 20 * Math.log10(v + 1e-9), hz = f => f < 1000 ? `${Math.round(f)} Hz` : `${(f / 1000).toFixed(2)} kHz`;
+function drawLane() { // the record lane: marks while recording, then the take with its trimmed ends dimmed
+  const [g, W, H] = fit($('lane')), mid = c => H * (0.27 + c * 0.46), base = H - 5; g.font = '14px system-ui,sans-serif'; g.textBaseline = 'middle';
+  const mark = (n, x) => { g.fillStyle = n.type === 'strike' ? COL.hot : COL.edge; if (n.type === 'strike') g.fillRect(x - 1, base - 7, 2, 12); else if (n.type === 'move') g.fillRect(x, base, 2, 3); };
+  if (rec.mode === 'on') {
+    const t = audio.ctx.currentTime - rec.t0, span = Math.max(4, t * 1.15); g.fillStyle = COL.accent; g.fillRect(t / span * W, 0, 2, H); const zero = rec.log.length ? rec.log[0].at : undefined;
+    for (const n of rec.log) if (n.at !== undefined) mark(n, (n.at - zero) / SR / span * W);
+    g.fillStyle = COL.text; g.textAlign = 'left'; g.fillText(`${t.toFixed(1)} s`, 10, 16); return true;
+  }
+  if (!lane || rec.mode !== 'idle') { g.fillStyle = COL.muted; g.textAlign = 'center'; g.fillText({ armed: 'Waiting for your first hit or scrape', busy: 'Building the take…', idle: 'No take yet' }[rec.mode], W / 2, H / 2); return false; }
+  const n = Math.round(W), key = n; if (lane.key !== key) { // loudest sample in each pixel column
+    lane.key = key; lane.tops = [lane.L, lane.R].map(x => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.floor(i / n * lane.end), e = Math.max(j + 1, Math.floor((i + 1) / n * lane.end)); j < e; j++) m = Math.max(m, Math.abs(x[j])); o[i] = m; } return o; });
+  }
+  const T = takeLength(), a = take.a / T * W, b = trimEnd() / T * W;
+  lane.tops.forEach((o, c) => { for (let i = 0; i < n; i++) { g.fillStyle = i >= a && i <= b ? COL.accent : COL.line; const h = Math.max(0.5, Math.sqrt(o[i]) * H * 0.2); g.fillRect(i, mid(c) - h, 1, 2 * h); } });
+  for (const q of take.log) mark(q, q.at / SR / T * W);
+  if (playing && playing.from !== null) { g.fillStyle = COL.text; g.fillRect((playing.from + audio.ctx.currentTime - playing.t) / T * W, 0, 2, H); }
+  return !!playing;
+}
 function drawMeter(pk) {
   const [g, W, H] = fit(meter), db = pk.map(toDb), y = v => H * Math.min(1, Math.max(0, -v / 60));
   db.forEach((d, c) => {
@@ -1137,9 +1335,9 @@ function describe() {
 function frame(now) {
   queued = false;
   if (audio.bank && audio.active) send({ type: 'poll', model: idOf(state) });
-  const busy = drawStage(now); drawSpec(); drawMeter(drawWave());
+  const busy = drawStage(now); drawSpec(); drawMeter(drawWave()); const rolling = drawLane();
   if (audio.active || peakHold > -90 || busy) idle = 0; else idle++;
-  if (holds.size || fingers.size || ripples.length || idle < 20) kick();
+  if (holds.size || fingers.size || ripples.length || rolling || idle < 20) kick();
 }
 function kick() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 
@@ -1153,10 +1351,10 @@ const ACT_HINTS = { auto: 'Click to strike, drag to scrape, hold the right butto
 const pressure = e => squeeze ? 1 : e && e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : state.pressure;
 async function startScrape(h, x, y, e, keep = false) {
   if (working) { say('Wait a moment, the object is still being worked out.'); return; }
-  h.act = 'scrape'; h.st = { ...state }; h.ms = objectModes(h.st); h.v = keep ? 0.3 : 0; h.on = true; show = null;
-  const ev = scrapeEvent(h.st, x, y, pressure(e), ++gestures, 0, keep); h.id = ev.id; h.x = x; h.y = y; h.trail = [];
+  h.act = 'scrape'; h.v = keep ? 0.3 : 0; h.on = true; show = null; h.x = x; h.y = y; h.trail = []; h.gid = ++gestures;
+  const n = { type: 'scrape', st: { ...state }, gid: h.gid, seed: h.gid, x, y, press: pressure(e), keep };
   if (!audio.bank) { try { await wakeAudio(); } catch { return; } if (!h.on) return; }
-  send(ev); if (keep) send({ type: 'move', id: h.id, speed: h.v, press: pressure() }); audio.active = 1; idle = 0; kick();
+  perform(n); if (keep) perform({ type: 'move', gid: h.gid, speed: h.v, press: pressure() }); audio.active = 1; idle = 0; kick();
 }
 function moveScrape(h, at, e) {
   h.pen = { pointerType: e.pointerType, pressure: e.pressure };
@@ -1164,18 +1362,14 @@ function moveScrape(h, at, e) {
   if (!h.on) { h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp; if (p && h.act === 'scrape') startScrape(h, p.x, p.y, e); return; }
   const inst = Math.hypot(at[0] - h.lx, at[1] - h.ly) / unit() / dt / FULL_SPEED; // hand speed on screen, not object size
   h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
-  if (!p) { h.v = 0; send({ type: 'move', id: h.id, speed: 0, press: pressure(e) }); return; } // lifted off the edge
-  h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); send(moveEvent(h.st, h.ms, h.id, p.x, p.y, h.v, pressure(e)));
+  if (!p) { h.v = 0; perform({ type: 'move', gid: h.gid, speed: 0, press: pressure(e) }); return; } // lifted off the edge
+  h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, speed: h.v, press: pressure(e) });
 }
-function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.on) { h.on = false; send({ type: 'release', id: h.id }); } return h; }
+function endHold(key) { const h = holds.get(key); holds.delete(key); if (h && h.on) { h.on = false; perform({ type: 'release', gid: h.gid }); } return h; }
 function damp(by, x, y) { // press the damping finger at an object point, or move it
   if (working) return; fingers.set(by, { x, y }); show = null; sendDamp(); kick();
 }
-function sendDamp() { // several fingers add up
-  let e = { type: 'damp' };
-  for (const f of fingers.values()) { const d = dampEvent(state, f.x, f.y, 0, (a, b) => solid(state.object, a, b)); if (e.vec) d.vec.forEach((v, k) => { e.vec[k] += v; }); else e = d; }
-  send(e);
-}
+function sendDamp() { perform({ type: 'damp', st: { ...state }, points: [...fingers.values()] }); }
 function undamp(by) { if (by === undefined ? fingers.size : fingers.has(by)) { if (by === undefined) fingers.clear(); else fingers.delete(by); sendDamp(); kick(); } }
 function letGo(keepStrikes) { for (const [k, h] of [...holds]) if (!(keepStrikes && !h.on && (h.act === 'auto' || h.act === 'strike'))) endHold(k); undamp(); }
 const point = at => { const b = box(); return [(at[0] - b.cx) / b.s, (at[1] - b.cy) / b.s]; };
@@ -1188,7 +1382,8 @@ const mutes = () => { const o = state.object, k = idOf(state); o.mutes = o.mutes
 const heard = k => { const m = mutes(); return modes.some(x => m.solo.has(x.k)) ? m.solo.has(k) : !m.mute.has(k); }; // a solo that is no longer among the bars is ignored
 function sendMutes() {
   if (!state.model) return; const m = mutes(), any = m.mute.size || m.solo.size; state.mute = any ? Array.from({ length: 96 }, (_, k) => heard(k) ? 1 : 0) : null;
-  $('unmute').hidden = !any; send({ type: 'mute', model: idOf(state), vec: state.mute || new Array(96).fill(1) });
+  $('unmute').hidden = !any; const vec = state.mute || new Array(96).fill(1), key = idOf(state) + vec.join('');
+  if (audio.bank && key !== audio.muteKey) { audio.muteKey = key; perform({ type: 'mute', st: { ...state }, vec }); }
 }
 function toggleMode(i, solo) {
   const m = modes[i]; if (!m || working) return; const set = mutes()[solo ? 'solo' : 'mute']; if (!set.delete(m.k)) set.add(m.k);
@@ -1212,7 +1407,7 @@ function refresh() {
   undoable(); sendMutes();
   describe(); idle = 0; kick();
 }
-const undoable = () => { $('undo').disabled = !history.length && !path; };
+const undoable = () => { $('undo').disabled = (!history.length && !path) || rec.mode === 'armed' || rec.mode === 'on'; };
 function cancelGesture() { // drops an unfinished stroke, corner run or scale drag
   const any = draft || path || scaling; if (scaling) { setSize(scaling.from.size); scaling = null; refresh(); }
   draft = path = null; undoable(); return !!any;
@@ -1258,6 +1453,7 @@ async function useObject(o, message = '', t0 = performance.now()) { // makes o p
 }
 solveGrid.stop = () => { worker.terminate(); worker = null; pending.reject(new Error('stopped')); pending = null; };
 function undo() {
+  if (rec.mode === 'armed' || rec.mode === 'on') return; // the object is fixed during a take
   if (path && path.corners && path.pts.length > 1) { path.pts.pop(); say('Corner removed.'); kick(); return; }
   if (cancelGesture()) { say(hint()); kick(); return; }
   const s = history.pop(); if (!s) return; setSize(s.size); undoable();
@@ -1297,7 +1493,8 @@ document.addEventListener('change', e => {
   if (name === 'shape') starter(value);
   else if (name === 'material') { state.material = value; refresh(); }
   else if (name === 'act') { letGo(); act = value; say(hint()); }
-  else if (name === 'room') { state.room = value; if (audio.setRoom) audio.setRoom(value); }
+  else if (name === 'room') setRoomTo(value);
+  else if (name === 'panel') { $('side').hidden = value !== 'sound'; $('side2').hidden = value === 'sound'; }
   else if (e.target.id === 'matB') { state.materialB = value; refresh(); }
   else if (e.target.id === 'morph') { state.morph = e.target.checked; $('delay').disabled = $('time').disabled = !state.morph; refresh(); }
   else if (name === 'mode') setTool(value === 'play' ? 'play' : 'outline');
@@ -1306,11 +1503,12 @@ document.addEventListener('change', e => {
   else if (name === 'grid') { state.fine = value === 'fine'; useObject(state.object); }
 });
 // clicking the starter that is already chosen puts the uncut original back
-$('starters').addEventListener('click', e => { if (e.target.name === 'shape' && e.target.value === state.object.kind && (state.object.holes.length || state.size !== 1)) starter(e.target.value); });
+$('starters').addEventListener('click', e => { if (!e.target.disabled && e.target.name === 'shape' && e.target.value === state.object.kind && (state.object.holes.length || state.size !== 1)) starter(e.target.value); });
 $('undo').addEventListener('click', undo);
+function setRoomTo(v) { state.room = v; if (audio.setRoom) audio.setRoom(v); perform({ type: 'room', value: v }); }
 function readSliders() {
   state.hardness = $('hard').value / 100; state.width = $('width').value / 100; state.count = +$('count').value; state.blend = $('blend').value / 100; state.pressure = $('press').value / 100; state.finger = $('finger').value / 100; state.delay = $('delay').value / 10; state.time = $('time').value / 10;
-  state.drive = Math.pow(10, $('drive').value / 100); if (audio.bank) audio.bank.port.postMessage({ type: 'drive', value: state.drive });
+  state.drive = Math.pow(10, $('drive').value / 100); if (state.drive !== readSliders.drive) perform({ type: 'drive', value: readSliders.drive = state.drive });
   refresh();
 }
 for (const id of ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time']) $(id).addEventListener('input', readSliders);
@@ -1389,7 +1587,7 @@ play.addEventListener('keydown', e => {
     e.preventDefault(); const s = e.shiftKey ? 0.1 : 0.02, b = box(), X = play.clientWidth / 2 / b.s, Y = play.clientHeight / 2 / b.s, lim = (v, m) => Math.max(-m, Math.min(m, v));
     cursor.x = lim(cursor.x + d[0] * s, tool === 'play' ? 0.5 : X); cursor.y = lim(cursor.y + d[1] * s, tool === 'play' ? 0.5 : Y); cursor.show = true; hover = null;
     if (path) path.at = [b.cx + cursor.x * b.s, b.cy + cursor.y * b.s]; idle = 0; kick();
-    const h = holds.get('key'), on = tool === 'play' && solid(state.object, cursor.x, cursor.y); if (h && h.on && !on) send({ type: 'move', id: h.id, speed: 0, press: pressure() }); else if (h && h.on) { h.x = cursor.x; h.y = cursor.y; send(moveEvent(h.st, h.ms, h.id, h.x, h.y, h.v, pressure())); }
+    const h = holds.get('key'), on = tool === 'play' && solid(state.object, cursor.x, cursor.y); if (h && h.on && !on) perform({ type: 'move', gid: h.gid, speed: 0, press: pressure() }); else if (h && h.on) { h.x = cursor.x; h.y = cursor.y; perform({ type: 'move', gid: h.gid, x: h.x, y: h.y, speed: h.v, press: pressure() }); }
     if (fingers.has('key')) damp('key', cursor.x, cursor.y);
   } else if (e.key === 'Enter') {
     e.preventDefault(); if (e.repeat || holds.has('key') || tool === 'scale') return; cursor.show = true;
@@ -1403,13 +1601,15 @@ play.addEventListener('keyup', e => {
   if (e.key !== 'Enter') return; const h = endHold('key'); undamp('key');
   if (h && (h.act === 'auto' || h.act === 'strike')) hit(h.x, h.y, forceFromHold(performance.now() - h.t));
 });
-function squeezeTo(on) { if (squeeze === on) return; squeeze = on; for (const h of holds.values()) if (h.on) send({ type: 'move', id: h.id, press: pressure(h.pen) }); }
+function squeezeTo(on) { if (squeeze === on) return; squeeze = on; for (const h of holds.values()) if (h.on) perform({ type: 'move', gid: h.gid, press: pressure(h.pen) }); }
 document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'f') squeezeTo(false); });
 window.addEventListener('blur', () => { squeezeTo(false); letGo(); });
+const typing = e => e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && ['text', 'number'].includes(e.target.type));
 document.addEventListener('keydown', e => {
-  if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'SELECT') squeezeTo(true);
+  if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !typing(e)) squeezeTo(true);
+  if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !typing(e)) record();
   if (e.key === 'Escape') { if (cancelGesture()) say(hint()); silence(); }
-  else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing(e)) { e.preventDefault(); undo(); }
 });
 spec.addEventListener('pointermove', e => { picked = Math.max(0, Math.min(modes.length - 1, Math.floor(e.offsetX / spec.clientWidth * modes.length))); describe(); idle = 0; kick(); });
 const barAt = e => Math.max(0, Math.min(modes.length - 1, Math.floor(e.offsetX / spec.clientWidth * modes.length)));
@@ -1426,10 +1626,137 @@ spec.addEventListener('keydown', e => {
   const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return;
   e.preventDefault(); picked = Math.max(0, Math.min(modes.length - 1, picked + d)); describe(); idle = 0; kick();
 });
+// ---- recording
+let take = null, lane = null, playing = null, job = null, nextVar = 0; // lane: the rendered take, for drawing and playing
+const info = t => { $('recinfo').textContent = t; }, tell = t => { $('varinfo').textContent = t; };
+function setRec(mode) {
+  rec.mode = mode; const on = mode === 'armed' || mode === 'on', b = $('rec'); b.textContent = on ? 'Stop' : 'Record'; b.classList.toggle('live', on); b.disabled = mode === 'busy' || !!job;
+  for (const e of document.querySelectorAll('[name=shape],[name=surface],[name=grid],[name=mode][value=draw],#presets button')) e.disabled = on; // the object stays as it is during a take
+  const ready = !!lane && mode === 'idle'; for (const id of ['hear', 'wav', 'wav2', 'hearvar', 'zip']) $(id).disabled = !ready || !!job;
+  $('trimA').hidden = $('trimB').hidden = !ready; if (!lane) tell('Record a take first, then make variations of it.');
+  undoable(); placeTrim(); idle = 0; kick();
+}
+async function record() {
+  if (rec.mode === 'armed') { setRec('idle'); info(lane ? takeText() : 'Nothing was recorded.'); return; }
+  if (rec.mode === 'on') { stopTake(); return; }
+  if (rec.mode !== 'idle' || job) return; if (working) { info('Wait a moment, the object is still being worked out.'); return; }
+  stopPlaying(); if (tool !== 'play') setTool('play');
+  try { await wakeAudio(); } catch { return; }
+  if (rec.mode !== 'idle' || job || working) return;
+  setRec('armed'); info('Armed, play something');
+}
+function startTake() {
+  rec.log = []; rec.gids = new Set(); rec.st = { ...state }; rec.t0 = audio.ctx.currentTime; setRec('on'); info('Recording new sound only');
+  if (fingers.size) perform({ type: 'damp', st: { ...state }, points: [...fingers.values()] });
+  clearTimeout(rec.timer); rec.timer = setTimeout(() => { if (rec.mode === 'on') stopTake(); }, MAX_TAKE * 1000);
+}
+async function stopTake() {
+  letGo(); clearTimeout(rec.timer); setRec('busy'); info('Building the take…');
+  for (let i = 0; i < 100 && rec.log.some(n => n.at === undefined); i++) { send({ type: 'stamps' }); await new Promise(r => setTimeout(r, 20)); }
+  const log = rec.log.filter(n => n.at !== undefined), zero = log.length ? Math.min(...log.map(n => n.at)) : 0;
+  try {
+    if (!log.length || log.length < rec.log.length) throw new Error('the audio engine did not answer');
+    const t = { st: rec.st, log: log.map(n => ({ ...n, at: n.at - zero })), a: 0, b: null, zero }, r = await renderTake(t); take = t; lane = r; nextVar = 0; autoName(); info(takeText()); tell('Ready to vary.');
+  } catch (e) { info(`That take could not be built: ${e.message}. ${take ? 'The previous one is still here.' : 'Please try again.'}`); }
+  setRec('idle');
+}
+const takeLength = () => lane.end / SR, trimEnd = () => take.b === null ? takeLength() : take.b, takeText = () => `Take, ${(trimEnd() - take.a).toFixed(2)} s`;
+// ---- trim
+function placeTrim() {
+  if (!lane) return; const n = takeLength(); for (const [id, v, name] of [['trimA', take.a, 'Start'], ['trimB', trimEnd(), 'End']]) { const h = $(id); h.style.left = v / n * 100 + '%'; h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', n.toFixed(2)); h.setAttribute('aria-valuenow', v.toFixed(2)); h.setAttribute('aria-valuetext', v.toFixed(2) + ' seconds'); h.firstElementChild.textContent = `${name} ${v.toFixed(2)} s`; }
+}
+function trim(id, v) {
+  const n = takeLength(), gap = 0.02; if (id === 'trimA') take.a = Math.max(0, Math.min(trimEnd() - gap, v)); else { const b = Math.max(take.a + gap, v); take.b = b >= n - 1e-4 ? null : b; }
+  stopPlaying(); placeTrim(); info(takeText()); idle = 0; kick();
+}
+for (const id of ['trimA', 'trimB']) {
+  const h = $(id); let grab = null;
+  h.addEventListener('pointerdown', e => { if (e.button) return; grab = e.clientX - h.getBoundingClientRect().left - h.offsetWidth / 2; h.setPointerCapture(e.pointerId); });
+  h.addEventListener('pointermove', e => { if (grab === null) return; const r = $('lane').getBoundingClientRect(); trim(id, (e.clientX - grab - r.left) / r.width * takeLength()); });
+  for (const t of ['pointerup', 'pointercancel']) h.addEventListener(t, () => { grab = null; });
+  h.addEventListener('keydown', e => {
+    const s = e.shiftKey ? 0.1 : 0.01, v = id === 'trimA' ? take.a : trimEnd(), to = { ArrowLeft: v - s, ArrowDown: v - s, ArrowRight: v + s, ArrowUp: v + s, Home: 0, End: takeLength() }[e.key]; if (to === undefined) return; e.preventDefault(); trim(id, to);
+  });
+}
+// ---- listening back
+function stopPlaying() { if (!playing) return; const p = playing; playing = null; p.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.004); p.src.stop(audio.ctx.currentTime + 0.04); $('hear').textContent = 'Play take'; idle = 0; kick(); }
+function playBack(channels, from) { // from: where the playhead starts, or null for a variation
+  stopPlaying(); silence(); const buf = audio.ctx.createBuffer(2, channels[0].length, SR); channels.forEach((c, i) => buf.copyToChannel(c, i));
+  const src = new AudioBufferSourceNode(audio.ctx, { buffer: buf }), gain = new GainNode(audio.ctx); src.connect(gain).connect(audio.monitor); src.start();
+  const p = playing = { src, gain, t: audio.ctx.currentTime, from }; src.onended = () => { if (playing === p) { playing = null; $('hear').textContent = 'Play take'; } }; if (from !== null) $('hear').textContent = 'Stop'; idle = 0; kick();
+}
+// ---- variations and export
+function autoName() { if (!$('name').dataset.typed) $('name').value = `${take.st.material}_${take.st.object.kind}`; }
+const fileName = () => $('name').value.trim().replace(/[^\w-]+/g, '_').slice(0, 60) || 'strike', count = () => Math.max(1, Math.min(50, Math.round(+$('n').value) || 12)), amount = () => $('amount').value / 100;
+const variation = i => renderTake(take, vary(take.log, $('seed').value.trim(), i, amount()), take.b || 0).then(r => cut(r, take.a, take.b));
+function save(data, name) { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'audio/wav' })), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+const exportTake = () => { if (lane && !job) { save(wavFile(cut(lane, take.a, take.b)), fileName() + '.wav'); info(`Saved ${fileName()}.wav`); } };
+async function runJob(task) { // one long job at a time, with Cancel
+  const mine = job = { stop: false }; $('cancel').hidden = $('progress').hidden = false; $('progress').value = 0; for (const id of ['n', 'amount', 'seed', 'name', 'trimA', 'trimB']) $(id).inert = true; setRec('idle');
+  try { await task(mine); } catch (e) { tell('That did not work: ' + e.message); }
+  job = null; $('cancel').hidden = $('progress').hidden = true; for (const id of ['n', 'amount', 'seed', 'name', 'trimA', 'trimB']) $(id).inert = false; setRec('idle');
+}
+const hearVariation = () => runJob(async j => { const n = count(), i = nextVar % n + 1; tell(`Building variation ${i} of ${n}…`); const c = await variation(i); if (j.stop) { tell('Cancelled.'); return; } nextVar = i; playBack(c, null); tell(`Playing variation ${i} of ${n}.`); $('hearvar').textContent = `Play variation ${i % n + 1}`; });
+const exportPack = () => runJob(async j => {
+  const n = count(), name = fileName(), files = [], digits = Math.max(2, String(n).length);
+  for (let i = 1; i <= n; i++) {
+    tell(`Building ${i} of ${n}…`); $('progress').value = (i - 1) / n; files.push({ name: `${name}_${String(i).padStart(digits, '0')}.wav`, data: wavFile(await variation(i)) });
+    await new Promise(r => setTimeout(r)); if (j.stop) { tell('Cancelled. Nothing was saved.'); return; }
+  }
+  save(zipFile(files), name + '.zip'); tell(`Saved ${name}.zip with ${n} ${n === 1 ? 'file' : 'files'}.`);
+});
+function varText() {
+  const j = jitter(amount()), n = count(); $('amountO').textContent = $('amount').value + '%'; $('jit').textContent = `Each one moves by up to ${(j.place * 100).toFixed(1)}% in position, ${j.force.toFixed(1)} dB in force and ${j.cents.toFixed(0)} cents in pitch.`;
+  $('zip').textContent = `Export ${n} as ZIP`; nextVar = 0; $('hearvar').textContent = 'Play variation 1';
+}
+for (const id of ['n', 'amount', 'seed']) $(id).addEventListener('input', varText);
+$('name').addEventListener('input', () => { $('name').dataset.typed = $('name').value ? 1 : ''; });
+$('rec').addEventListener('click', record); $('hear').addEventListener('click', () => { if (playing && playing.from !== null) stopPlaying(); else playBack(cut(lane, take.a, take.b), take.a); });
+$('wav').addEventListener('click', exportTake); $('wav2').addEventListener('click', exportTake); $('hearvar').addEventListener('click', hearVariation); $('zip').addEventListener('click', exportPack); $('cancel').addEventListener('click', () => { if (job) { job.stop = true; tell('Cancelling…'); } });
+
+// ---- presets
+const PKEY = 'strike-lab-presets', SAVED = ['hard', 'width', 'drive', 'count', 'blend', 'press', 'finger', 'delay', 'time'];
+let presets = [], canStore = true;
+try { const p = JSON.parse(localStorage.getItem(PKEY) || '[]'); presets = Array.isArray(p) ? p.filter(x => x && typeof x.name === 'string') : []; localStorage.setItem(PKEY + '-test', '1'); localStorage.removeItem(PKEY + '-test'); }
+catch (e) { if (!(e instanceof SyntaxError)) canStore = false; }
+const pickRadio = (name, value) => { for (const r of document.getElementsByName(name)) if (r.value === value) { r.checked = true; return true; } return false; };
+function store() {
+  if (canStore) try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch { canStore = false; }
+  $('prenote').textContent = canStore ? 'Kept in this browser. Moving or renaming this page can lose them.' : 'This browser is blocking storage, so presets will not be saved after you close the page.';
+}
+function savePreset() {
+  const name = $('prename').value.trim() || `${MATERIALS[state.material].name} ${state.object.kind}`, m = mutes(), o = state.object;
+  const p = { v: 1, name, kind: o.kind, outline: o.outline, holes: o.holes, size: state.size, material: state.material, materialB: state.materialB, morph: state.morph, room: state.room, plate: state.plate, fine: state.fine, sliders: Object.fromEntries(SAVED.map(id => [id, $(id).value])), mute: [...m.mute], solo: [...m.solo] };
+  const i = presets.findIndex(x => x.name === name); if (i < 0) presets.push(p); else presets[i] = p;
+  store(); listPresets(); $('prename').value = ''; $('prestat').textContent = `${i < 0 ? 'Saved' : 'Replaced'} ${name}.`;
+}
+function loadPreset(p) {
+  let o;
+  try { // cut the holes again one by one, so that pieces which fell away stay away
+    const pts = l => l.every(q => q.length === 2 && q.every(Number.isFinite)); if (!STARTERS[p.kind] && p.kind !== 'drawn' || !pts(p.outline) || !p.holes.every(pts) || !MATERIALS[p.material] || !MATERIALS[p.materialB] || !ROOMS[p.room]) throw 0;
+    let r = makeObject(p.kind, p.outline, []); for (let i = 1; i <= p.holes.length && r.object; i++) r = makeObject(p.kind, p.outline, p.holes.slice(0, i), r.object); o = r.object; if (!o) throw 0;
+  } catch { $('prestat').textContent = `${p.name} is damaged and could not be opened.`; return; }
+  remember(); if (tool !== 'play') setTool('play'); letGo();
+  for (const id of SAVED) if (p.sliders && p.sliders[id] !== undefined) $(id).value = p.sliders[id];
+  Object.assign(state, { material: p.material, materialB: p.materialB, morph: !!p.morph, plate: p.plate !== false, fine: !!p.fine }); $('matB').value = p.materialB; $('morph').checked = state.morph; $('delay').disabled = $('time').disabled = !state.morph;
+  pickRadio('material', p.material); pickRadio('surface', state.plate ? 'plate' : 'membrane'); pickRadio('grid', state.fine ? 'fine' : 'standard'); pickRadio('room', p.room); setRoomTo(p.room); setSize(+p.size || 1); state.size = Math.min(4, Math.max(0.25, +p.size || 1));
+  const set = a => new Set((Array.isArray(a) ? a : []).filter(Number.isInteger)); o.mutes = { [`${o.id} ${state.plate}`]: { mute: set(p.mute), solo: set(p.solo) } };
+  useObject(o); readSliders(); $('prestat').textContent = `Opened ${p.name}.`;
+}
+function listPresets() {
+  $('presets').replaceChildren(...presets.map((p, i) => {
+    const li = document.createElement('li'), name = document.createElement('span'), open = document.createElement('button'), del = document.createElement('button'); name.textContent = p.name;
+    for (const [b, t, f] of [[open, 'Open', () => loadPreset(p)], [del, 'Delete', () => { presets.splice(presets.indexOf(p), 1); store(); listPresets(); $('prestat').textContent = `Deleted ${p.name}.`; $('prename').focus(); }]]) { b.type = 'button'; b.className = 'btn'; b.textContent = t; b.setAttribute('aria-label', `${t} ${p.name}`); b.addEventListener('click', f); b.disabled = rec.mode === 'armed' || rec.mode === 'on'; }
+    li.append(name, open, del); return li;
+  }));
+  $('nopreset').hidden = presets.length > 0;
+}
+$('presave').addEventListener('click', savePreset); $('prename').addEventListener('keydown', e => { if (e.key === 'Enter') savePreset(); });
+
 new ResizeObserver(() => { idle = 0; kick(); }).observe(document.body);
 state.object = makeObject('plate', STARTERS.plate.outline, []).object; state.model = MODELS.plate; state.model.rev = `${state.object.id} true`; good = { object: state.object, size: 1, plate: true };
-readSliders(); setTool('play');
-window.strikeLab = { render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get fingers() { return fingers; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
+readSliders(); setTool('play'); varText(); store(); listPresets(); setRec('idle'); info('');
+window.strikeLab = { rec, get take() { return take; }, get lane() { return lane; }, get job() { return job; }, get playing() { return playing; }, vary, renderTake, nearestSolid, solid, wavFile, zipFile, cut, variation, jitter, toEvent, save: f => { save = f; }, get presets() { return presets; }, render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get fingers() { return fingers; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
   STARTERS, analytic, makeObject, solveObject, useObject, field, unit, get show() { return show; }, get working() { return working; }, get refining() { return refining; }, breakSolver() { solveGrid = () => Promise.reject(new Error('test failure')); solveGrid.stop = () => {}; } };
 </script>
 </body>

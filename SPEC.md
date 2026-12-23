@@ -1,8 +1,8 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1, M2 and M3 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18, 25 and 52, the laptop timing check 48 and the real touch and trackpad check 24 are still open.
+Progress: M1 to M4 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
+Listening checks 9, 18, 25, 33 and 52, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -120,12 +120,15 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - Clicks outside the shape or inside a hole make no sound; the pointer shows this [P].
 
 ### 3.4 Record, vary, export
-- Flow: arm, perform, trim, then Variations or Export [B].
+- Flow: arm, perform, trim, then Variations or Export [B]. Record (or R) arms; the take begins with the first hit or scrape,
+  so there is no dead air at its start. Record again, or R, stops it. A take is at most 60 s of playing plus its tail [P].
+- Trim handles move by mouse, touch or arrow keys. Home and End put them back [P].
+- A take and any single variation can be played before exporting [P].
 - A take is a **timed log of gestures and control changes** plus a snapshot of the object. The audio engine
   stamps the log with exact sample positions. The take is then rendered from the log [P].
 - Recording starts clean: sound already ringing when recording starts is not in the take, and the UI says so [P].
 - The tail runs by default until 60 dB below peak, at most 30 s. The trim handles override that start and end, with a 5 ms fade [P].
-- The object cannot be redrawn while recording. Material, morph and other sound controls are logged. Takes are not kept after a reload; presets are [P].
+- The object cannot be redrawn while recording; starters, Draw, Undo, model, shape detail and presets are switched off, but size still works. Material, morph and other sound controls are logged. Takes are not kept after a reload; presets are [P].
 - Each gesture logs its noise seed and its exact sample position. One shared routine turns gesture points into
   per-mode gains for live playing, export and variations [P].
 - A **variation re-performs the whole take** with jittered position, force and detune [B], scaled by an amount control:
@@ -134,14 +137,16 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
     Scrape noise is redrawn from the seed.
   - A point pushed off the object or into a hole moves to the nearest solid point.
   - Damping and control changes replay unchanged.
+  - One Amount slider: 25% gives the defaults below, 100% the maximum, 0 repeats the take. Force may go past the softest and
+    hardest hits you can play by hand, so that soft clicks vary evenly.
   - Default jitter (maximum): position 4% (20%) of the longest side, force 2 dB (9 dB), global detune 15 cents (100), per-mode detune 2 cents (15), each plus or minus.
-- Rendering a pack shows progress and can be cancelled [P].
+- Rendering a pack shows progress and can be cancelled. Packs hold 1 to 50 files; a trimmed end applies to every one [P].
 - N defaults to 12. The original take exports separately and is not one of the N [P].
 - Same take, seed, settings and browser version: identical files. Across browsers, strikes should match closely,
   but bow takes may drift because friction amplifies tiny differences [P].
 - WAV: 48 kHz, 24-bit, always stereo [U]. ZIP: uncompressed, `name_01.wav` onward [P].
 - Levels are not normalised, so loudness differences between variations survive [P].
-- Presets (shape, holes, materials, settings) are kept in `localStorage` [B]. If it is blocked, the app still
+- Presets (shape, holes, materials, settings, muted modes) are kept in `localStorage` [B]. Undo after opening one brings back the object, not the settings [P]. If it is blocked, the app still
   runs and says presets will not be saved [P].
 
 ## 4. Decisions
@@ -171,6 +176,9 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 21 | Size slider moved from M2 to M1 | Glass needs to be small to clink; without size the M1 listening check would be unfair | P |
 | 22 | M1 plate is calculated in the page (Rayleigh-Ritz with Legendre polynomials), not a stored table | Accurate for rectangles, any proportions, no table to maintain | P |
 | 23 | Escape empties the room as well as the bank | "Silences everything" must include a hall tail | P |
+| 24 | Modes are culled 90 dB below their own hit, not at a fixed level | A fixed level ended soft hits about 50 dB below their peak, which is heard once an exported file is turned up | P |
+| 25 | Everything played passes through one gesture log format, live or not | The take is then the performance itself: measured identical to the live engine | P |
+| 26 | Variations and presets are a second page of the right column; the record lane sits in the bottom strip | Sound controls already fill the column at 1440 x 900 | P |
 
 ## 5. Audio engine
 
@@ -219,7 +227,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - Energy is clamped per mode, and a non-finite value resets that voice [B, detail P].
 
 ### 5.4 Bank and output
-- Loss per mode = alpha + beta x f squared [B]. Modes below -90 dB are culled [B], but never while being excited [P].
+- Loss per mode = alpha + beta x f squared [B]. Modes 90 dB below the voice's strongest mode are culled [B; reference P, decision 24], but never while being excited [P].
 - Frequency and decay are smoothed per block [B]. Measured: a 1000 to 700 Hz glide over 0.5 s, stepped per block,
   left artefacts at -113 dBFS.
 - Cost measured offline: 768 resonators use 7.5% of real time, before exciters and output stages.
