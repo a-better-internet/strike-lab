@@ -15,7 +15,9 @@ decision, reason or acceptance criterion.
 ## Code rules
 - The app is one file, `index.html`. No build step, server, CDN, web font, sample or runtime dependency.
   It must work when opened from `file://`.
-- Vanilla JavaScript. Worker and AudioWorklet code is embedded in the page and loaded from Blob URLs.
+- Vanilla JavaScript. Worker and AudioWorklet code is embedded in the page. Load the Worker
+  from a Blob URL and the AudioWorklet from a `data:` URL (Blob worklets fail on `file://` in Chromium).
+- Output is always stereo, including with no room effect. Keep it mono-compatible.
 - Tests and dev tooling may live in other files, but the app never needs them.
 - In the audio thread: no allocation, locks or logging inside `process()`. Smooth every
   parameter that can change while sound is ringing. Guard against NaN and runaway energy.

@@ -1,6 +1,7 @@
 # Strike Lab: specification
 
-**Status: Draft 2 (revised after critique), awaiting user approval.** No building until approved.
+**Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
+Progress: M1 built and reviewed, awaiting the user's listening check (criteria 9 and 52). M2 not started.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -12,6 +13,7 @@ Goals [B]
 - Invent objects: the drawn shape and the material are the main controls, and the sound follows from them.
 - Gesture is the performance: where, how hard and how fast each change the result audibly.
 - Production-ready output: record, vary from a seed, export clean WAV.
+- Always stereo, with a sense of space even when the room is off [U].
 - One HTML file. No build step, server or external samples.
 
 Non-goals
@@ -83,7 +85,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 
 - **Strike or drag?** Moving more than 6 px (mouse) or 10 px (touch) before release makes it a drag and cancels
   the strike, however long the hold was [P].
-- **Force:** a quick tap is a soft hit. Holding raises force by 24 dB over 600 ms, shown by a growing ring. Harder hits
+- **Force:** a quick tap is a soft hit. Anything up to 100 ms counts as a plain click; from there to 600 ms force rises by 24 dB, shown by a growing ring. Harder hits
   also shorten the pulse by up to 30%, so they are brighter as well as louder [P].
 - **Trackpads:** operating systems normally report a two-finger tap as a right-click, which would collide with
   Damp. A right press under 200 ms is therefore Roll, and a longer one is Damp. Damping ramps in
@@ -125,7 +127,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - N defaults to 12. The original take exports separately and is not one of the N [P].
 - Same take, seed, settings and browser version: identical files. Across browsers, strikes should match closely,
   but bow takes may drift because friction amplifies tiny differences [P].
-- WAV: 48 kHz, 24-bit, mono when Room is off and stereo when on. ZIP: uncompressed, `name_01.wav` onward [P].
+- WAV: 48 kHz, 24-bit, always stereo [U]. ZIP: uncompressed, `name_01.wav` onward [P].
 - Levels are not normalised, so loudness differences between variations survive [P].
 - Presets (shape, holes, materials, settings) are kept in `localStorage` [B]. If it is blocked, the app still
   runs and says presets will not be saved [P].
@@ -152,7 +154,10 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 16 | A variation re-performs the whole take | Covers scrapes and bows as well as hits; for clinks, record one hit | P |
 | 17 | Material strip in the right column | The brief says both beneath the canvas (section 3) and right column (section 5); this leaves the canvas more height | B, resolves conflict |
 | 18 | Poisson's ratio 0.3 for all materials | Free-plate ratios depend on it; one value means material changes never need a new solve | P |
-| 19 | 48 kHz, 24-bit WAV, mono when dry, not normalised | Common for game and film work; keeps loudness differences between variations | P |
+| 19 | 48 kHz, 24-bit stereo WAV, not normalised | Common for game and film work; keeps loudness differences between variations | P; stereo U |
+| 20 | Dry stereo comes from the object: two virtual contact mics give each mode its own balance and phase (5.4) | Space without reverb. Avoids delays and per-ear detuning, which colour or beat when summed to mono | U, method P |
+| 21 | Size slider moved from M2 to M1 | Glass needs to be small to clink; without size the M1 listening check would be unfair | P |
+| 22 | M1 plate is calculated in the page (Rayleigh-Ritz with Legendre polynomials), not a stored table | Accurate for rectangles, any proportions, no table to maintain | P |
 
 ## 5. Audio engine
 
@@ -180,8 +185,8 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 ### 5.2 Presets
 - Bar and tube use free-bar formulas; disc uses tabulated free circular plate values; bell uses a table of bell
   partials with authored strike-position gains. These skip the solver [B].
-- A free rectangular plate has no exact formula. M1 embeds a small table computed beforehand with the
-  prototype solver, and M2 replaces it with the live solver [P].
+- A free rectangular plate has no exact formula. It is calculated in the page for
+  uncut rectangles (decision 22); the M2 solver handles everything else [P].
 - Tube differs from bar: hollow, so 1.6 times higher for its length, with a quieter, faster-decaying strike and added air-column resonance [P].
 - Bell nodal pictures are rings and radial lines drawn from the table, not solved [P].
 - Choosing Membrane on an analytic preset switches it to the solver [P].
@@ -190,6 +195,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - A cut bell or tube becomes a **flat plate of that outline** and changes character. The UI says so [P].
 
 ### 5.3 Exciters
+- While old sound rings after the object changes, mode bars show only the current object's modes [P].
 - Strike: raised-cosine pulse, 0.2 to 8 ms, set by mallet hardness [B].
 - Scrape: band-limited noise, density and tilt from speed, plus seeded micro-impacts for grit [B].
 - Bow: friction curve against the summed velocity at the contact point, at sample rate [B], solved within the sample [P].
@@ -205,7 +211,13 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   left artefacts at -113 dBFS.
 - Cost measured offline: 768 resonators use 7.5% of real time, before exciters and output stages.
 - Chain: bank, pickup, soft-clip contact mic, optional room (small, hall, none), limiter, meter [B].
-- Pickup is an even sum of modes, not a point: a point would silence modes that are still there [P].
+- **Stereo pickup** [U, method P]. Every mode is heard, at equal total power, but placed in the stereo field:
+  - Balance: from how strongly the mode moves at two virtual mics placed at unequal spots on the object. Low modes stay nearer the centre.
+  - Lean: the contact point shifts the whole image towards the side that was struck.
+  - Phase: each mode reaches left and right up to 35 degrees either side of centre, which gives even a single ringing mode some width.
+  - Limits: balance and phase are capped so that no mode loses more than 3 dB in mono.
+  - A Stereo width control runs from 20% to 100%. It never reaches mono.
+  - Contact mic and limiter process both channels; the limiter is linked so the image does not shift.
 - Room responses are generated from a fixed seed. Live and export use the same worklet code. The live context
   asks for 48 kHz, matching export [P].
 - Audio starts on the first user gesture, and that first strike must be heard [P].
@@ -227,7 +239,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 
 | Milestone | Deliverables |
 |---|---|
-| M1 Ring | Bar and plate starters; glass, steel, oak; strike, force and hardness; keyboard strike; voices; contact mic and limiter; waveform, spectrum, meter; ripples |
+| M1 Ring | Bar and plate starters; size; stereo pickup and width; glass, steel, oak; strike, force and hardness; keyboard strike; voices; contact mic and limiter; waveform, spectrum, meter; ripples |
 | M2 Draw | Outline, holes, scale, undo; all starters; solver worker, plate and membrane; mode display; mode count; fine mode |
 | M3 Touch | Scrape, damp and finger size; tool selector, pressure; all materials; blend and morph; rooms; mode mute and solo |
 | M4 Ship | Record, trim, variations, WAV and ZIP, presets |
@@ -242,6 +254,10 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 6. (A) Before the clip stage, a 600 ms hold is 24 dB louder (within 3 dB) than a quick tap, and has a higher spectral centroid. The first click after page load sounds.
 7. (A) No output sample exceeds -1 dBFS with 8 voices at full force.
 8. (A) From `pointerup` to the first excited sample inside the engine takes at most 20 ms, excluding device output latency.
+49. (A) With no room, every object and material gives a stereo signal: left/right correlation below 0.95 and above 0 at full width, and below 1 at minimum width.
+50. (A) No mode loses more than 3 dB when the channels are averaged to mono, relative to its stereo power.
+51. (A) Striking the left end leans left and the right end leans right by at least 1 dB each compared with the centre, at full width; a centre strike is balanced within 3 dB at every size.
+52. (L) The dry sound has a sense of space on headphones and on speakers.
 9. (L) A click produces a convincing glass, steel and wood hit, with strike position audible [B].
 
 ### M2 Draw
@@ -259,7 +275,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 18. (L) Several drawn shapes sound like believable, distinct objects; Plate and Membrane are compared [B: "plays correctly"].
 
 ### M3 Touch
-43. (A) Small room and hall lengthen the tail, hall more; None is mono.
+43. (A) Small room and hall lengthen the tail, hall more. Every room setting, including None, is stereo.
 44. (A) Muting or soloing a mode changes live sound, and the same mute state applies in export (checked at M4).
 45. (A) A larger damping finger measurably damps more modes.
 46. (A) Two taps 150 ms apart on touch are two strikes; two fingers within 80 ms are a roll.
@@ -307,7 +323,10 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 | Audio dropouts on weak machines | Culling, mode count control, visible load warning |
 | Moving or renaming the file can lose presets in some browsers (not tested) | Say so beside the preset list |
 
-## 9. Open questions for the user
+## 9. Questions answered
+The user accepted every recommendation below on 23 December 2026. Question 2 therefore stands at desktop Chrome and Edge.
+Question 5: no recordings supplied, so tuning is by the user's ear.
+
 1. **Bring the plate model forward from M5 to M2 and make it the default?**
    Recommended: yes. It measured about as fast as the membrane, matches the brief's bar ratios and has the high
    partials metal and glass need. The membrane stays as an option. Otherwise M2 to M4 would probably sound drum-like.

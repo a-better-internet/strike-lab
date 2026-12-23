@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strike Lab</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#1f1a17; --bench:#17120f; --panel:#292220; --line:#4a3f38; --edge:#8a7a6e;
+  --text:#f3ece4; --muted:#bdaea1; --accent:#d9822b; --hot:#ffc27a; --on-accent:#1a120b;
+  --glass:#9fc9c4; --glass-tint:#0c1e1e; --steel:#a9b0b6; --steel-dark:#14181e; --oak:#a8743f; --oak-grain:#3c1e08;
+  --shine:#fff; --shadow:#000; --error:#5a1f16;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,3fr) minmax(290px,2fr);
+  grid-template-areas:"head head" "stage side" "strip strip";min-height:600px}
+output,.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+header{grid-area:head;display:flex;align-items:center;gap:28px;padding:12px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 8px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:8px;font-weight:600}
+.starters{display:flex;align-items:center;gap:8px}
+.starters legend{float:left;margin:0 12px 0 0;line-height:36px}
+.pick{position:relative;display:block}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick span{display:block;padding:7px 16px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.pick:hover span{border-color:var(--edge)}
+.pick input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.pick input:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
+#status{margin:0 0 0 auto;color:var(--muted)}
+#stage{grid-area:stage;position:relative;background:var(--bench);min-height:0;overflow:hidden}
+#play{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#play:focus-visible{outline-offset:-4px}
+#side{grid-area:side;padding:20px 24px;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;gap:22px}
+.mats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mats .pick span{text-align:center;padding:10px 4px;border-top:6px solid var(--sw)}
+.mats .pick input:checked+span{border-top-color:var(--sw)}
+#matinfo{margin:8px 0 0;color:var(--muted)}
+.ctl label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.ctl output{font-weight:400;color:var(--muted)}
+.ctl input{width:100%;margin:0;height:24px;accent-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+#strip{grid-area:strip;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,2fr) 130px;gap:20px;padding:14px 20px;border-top:1px solid var(--line);height:210px}
+#strip>section{display:flex;flex-direction:column;min-width:0;min-height:0}
+#strip canvas{flex:1 1 0;height:0;min-height:0;width:100%;background:var(--bench);border-radius:4px;display:block}
+.row{display:flex;justify-content:space-between;gap:12px}
+#modeinfo{color:var(--muted);white-space:nowrap}
+#error{grid-column:1/-1;margin:0;padding:10px 20px;background:var(--error)}
+#error[hidden]{display:none}
+@media(max-width:899px){
+  body{display:block;height:auto}
+  header{flex-wrap:wrap;gap:12px}
+  #stage{height:58vh;min-height:300px}
+  #side{border-left:0;overflow:visible}
+  #strip{height:auto;grid-template:none/minmax(0,1fr)}
+  #strip canvas{height:120px;flex:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Strike Lab</h1>
+  <fieldset class="starters"><legend>Object</legend>
+    <label class="pick"><input type="radio" name="shape" value="plate" checked><span>Plate</span></label>
+    <label class="pick"><input type="radio" name="shape" value="bar"><span>Bar</span></label>
+  </fieldset>
+  <p id="status" role="status">Click to strike, hold longer to hit harder. Keys: arrows, Enter, Escape to silence.</p>
+</header>
+<main id="stage">
+  <canvas id="play" tabindex="0" role="application"
+    aria-label="Playing surface. Arrow keys move the strike point, hold and release Enter to strike, Escape silences."></canvas>
+</main>
+<aside id="side" aria-label="Sound controls">
+  <fieldset><legend>Material</legend>
+    <div class="mats" id="mats"></div>
+    <p id="matinfo" class="num"></p>
+  </fieldset>
+  <div class="ctl"><label for="hard">Mallet hardness <output id="hardO" for="hard"></output></label>
+    <input id="hard" type="range" min="0" max="100" value="62">
+    <div class="ends"><span>Soft felt</span><span>Steel hammer</span></div></div>
+  <div class="ctl"><label for="size">Object size <output id="sizeO" for="size"></output></label>
+    <input id="size" type="range" min="-24" max="24" value="0">
+    <div class="ends"><span>Small, high</span><span>Large, low</span></div></div>
+  <div class="ctl"><label for="width">Stereo width <output id="widthO" for="width"></output></label>
+    <input id="width" type="range" min="20" max="100" value="80">
+    <div class="ends"><span>Narrow</span><span>Wide</span></div></div>
+  <div class="ctl"><label for="drive">Contact mic drive <output id="driveO" for="drive"></output></label>
+    <input id="drive" type="range" min="0" max="100" value="0">
+    <div class="ends"><span>Clean</span><span>Saturated</span></div></div>
+</aside>
+<footer id="strip">
+  <section aria-label="Waveform"><h2>Waveform, left and right</h2><canvas id="wave" aria-hidden="true"></canvas></section>
+  <section aria-label="Modes"><div class="row"><h2>Modes</h2><span id="modeinfo" class="num" aria-live="polite"></span></div>
+    <canvas id="spec" tabindex="0" role="application" aria-label="Mode spectrum. Left and right arrows inspect each mode."></canvas></section>
+  <section aria-label="Output level"><div class="row"><h2>Level</h2><span id="peak" class="num"></span></div><canvas id="meter" aria-hidden="true"></canvas></section>
+  <p id="error" role="alert" hidden></p>
+</footer>
+
+<!-- ===================== DSP (audio thread; shared by live and offline) ===================== -->
+<script type="text/plain" id="dsp">
+const MAXM = 96, VOICES = 8, SLOTS = 12, CULL = Math.pow(10, -90 / 20);
+class Voice {
+  constructor() {
+    const a = () => new Float64Array(MAXM);
+    this.re = a(); this.im = a(); this.c = a(); this.s = a(); this.g = a();
+    this.lr = a(); this.li = a(); this.rr = a(); this.ri = a();
+    this.idx = new Int32Array(MAXM);
+    this.n = 0; this.on = false; this.pos = 0; this.len = 0; this.energy = 0; this.fade = -1;
+  }
+  start(e) {
+    const m = Math.min(e.c.length, MAXM);
+    for (let k = 0; k < m; k++) {
+      this.re[k] = this.im[k] = 0; this.c[k] = e.c[k]; this.s[k] = e.s[k]; this.g[k] = e.g[k];
+      this.lr[k] = e.lr[k]; this.li[k] = e.li[k]; this.rr[k] = e.rr[k]; this.ri[k] = e.ri[k];
+      this.idx[k] = k;
+    }
+    this.rev = e.rev; this.n = m; this.len = e.len; this.pos = 0; this.fade = -1; this.energy = 1e9; this.on = true;
+  }
+}
+class Bank extends AudioWorkletProcessor {
+  constructor(o) {
+    super();
+    const p = o.processorOptions || {};
+    this.v = []; for (let i = 0; i < SLOTS; i++) this.v.push(new Voice());
+    this.q = p.events || []; this.qi = 0;
+    this.raw = !!p.raw; this.fadeLen = Math.round(sampleRate * 0.005);
+    this.drive = this.driveT = p.drive || 1;
+    this.L = new Float64Array(128); this.R = new Float64Array(128); this.F = new Float64Array(128);
+    this.levels = new Float32Array(MAXM); this.lastStart = 0; this.resets = 0;
+    this.port.onmessage = ({ data: d }) => {
+      if (d.type === 'strike') { this.begin(d, 0); }
+      else if (d.type === 'drive') this.driveT = d.value;
+      else if (d.type === 'silence') { for (const v of this.v) if (v.on && v.fade < 0) v.fade = this.fadeLen; }
+      else if (d.type === 'poll') {              // replies here, never from process()
+        const L = this.levels; L.fill(0); let active = 0;
+        for (const v of this.v) if (v.on) {
+          active++; if (v.rev !== d.rev) continue;  // bars describe the current object only
+          for (let j = 0; j < v.n; j++) { const k = v.idx[j]; L[k] += v.re[k] * v.re[k] + v.im[k] * v.im[k]; }
+        }
+        for (let k = 0; k < MAXM; k++) L[k] = Math.sqrt(L[k]);
+        this.port.postMessage({ levels: L, active, lastStart: this.lastStart, resets: this.resets });
+      }
+    };
+  }
+  begin(e, offset) {
+    let live = 0, quiet = null, free = null, old = null;
+    for (let i = 0; i < SLOTS; i++) {
+      const v = this.v[i];
+      if (!v.on) { free = free || v; continue; }
+      if (v.fade >= 0) { if (!old || v.fade < old.fade) old = v; continue; }
+      live++; if (!quiet || v.energy < quiet.energy) quiet = v;
+    }
+    if (live >= VOICES) quiet.fade = this.fadeLen;
+    const v = free || old || quiet;
+    v.start(e); v.pos = -offset; this.lastStart = currentTime + offset / sampleRate;
+  }
+  process(_, outputs) {
+    const outL = outputs[0][0], outR = outputs[0][1], N = outL.length, L = this.L, R = this.R, F = this.F;
+    while (this.qi < this.q.length && this.q[this.qi].at < currentFrame + N) {
+      const e = this.q[this.qi++]; this.begin(e, Math.max(0, e.at - currentFrame));
+    }
+    L.fill(0); R.fill(0);
+    for (let vi = 0; vi < SLOTS; vi++) {
+      const v = this.v[vi]; if (!v.on) continue;
+      const exciting = v.pos < v.len;
+      if (exciting) for (let i = 0; i < N; i++) {  // raised-cosine force pulse with unit area
+        const p = v.pos + i;
+        F[i] = p >= 0 && p < v.len ? (1 - Math.cos(2 * Math.PI * (p + 0.5) / v.len)) / v.len : 0;
+      }
+      v.pos += N;
+      const fading = v.fade >= 0, f0 = v.fade, fl = this.fadeLen;
+      let energy = 0, keep = 0, bad = false;
+      for (let j = 0; j < v.n; j++) {
+        const k = v.idx[j], c = v.c[k], s = v.s[k], g = v.g[k], lr = v.lr[k], li = v.li[k], rr = v.rr[k], ri = v.ri[k];
+        let x = v.re[k], y = v.im[k];
+        for (let i = 0; i < N; i++) {
+          const t = c * x - s * y; y = s * x + c * y; x = exciting ? t + g * F[i] : t;
+          const h = fading ? Math.max(0, f0 - i) / fl : 1;
+          L[i] += h * (lr * x + li * y); R[i] += h * (rr * x + ri * y);
+        }
+        let e = x * x + y * y;
+        if (!(e < 1e6)) bad = true;                             // runaway or NaN
+        v.re[k] = x; v.im[k] = y; energy += e;
+        if (exciting || e > CULL * CULL) v.idx[keep++] = k;
+      }
+      v.n = keep; if (!exciting) v.energy = energy;
+      if (fading) { v.fade -= N; if (v.fade <= 0) v.on = false; }
+      if (bad) { v.on = false; this.resets++; }
+      if (!keep) v.on = false;
+    }
+    const d0 = this.drive, d1 = this.drive += (this.driveT - this.drive) * 0.15;
+    for (let i = 0; i < N; i++) {
+      if (!(Math.abs(L[i]) < 1e6)) L[i] = 0; if (!(Math.abs(R[i]) < 1e6)) R[i] = 0;
+      if (this.raw) { outL[i] = L[i]; outR[i] = R[i]; continue; }
+      const d = d0 + (d1 - d0) * i / N, post = Math.pow(d, -0.25), mix = Math.min(1, d - 1); // 0 dB is truly clean
+      outL[i] = L[i] + mix * (Math.tanh(d * L[i]) * post - L[i]); outR[i] = R[i] + mix * (Math.tanh(d * R[i]) * post - R[i]);
+    }
+    return true;
+  }
+}
+registerProcessor('bank', Bank);
+
+// Linked stereo look-ahead limiter. Sliding minimum, then a moving average, so the gain is
+// already low enough when each peak leaves the delay line.
+class Limiter extends AudioWorkletProcessor {
+  constructor(o) {
+    super(); this.guard = o.processorOptions && o.processorOptions.guard === false ? Infinity : 1; // tests switch the safety clamp off
+    const n = this.n = 96;
+    this.dl = new Float64Array(n); this.dr = new Float64Array(n);
+    this.req = new Float64Array(n).fill(1); this.avg = new Float64Array(n).fill(1);
+    this.sum = n; this.env = 1; this.p = 0; this.ceil = Math.pow(10, -1.05 / 20);
+    this.rel = 1 - Math.exp(-1 / (0.08 * sampleRate)); this.min = 1; this.left = 0;
+  }
+  process(inputs, outputs) {
+    const I = inputs[0], O = outputs[0], N = O[0].length, n = this.n, c = this.ceil;
+    const a = I[0], b = I[1] || I[0];
+    for (let i = 0; i < N; i++) {
+      let l = a ? a[i] : 0, r = b ? b[i] : 0;
+      if (!(Math.abs(l) < 1e6)) l = 0; if (!(Math.abs(r) < 1e6)) r = 0;
+      const pk = Math.max(Math.abs(l), Math.abs(r)), q = pk > c ? c / pk : 1, p = this.p;
+      this.req[p] = q; this.dl[p] = l; this.dr[p] = r;
+      if (q <= this.min) { this.min = q; this.left = n; }
+      else if (--this.left <= 0) {                 // the held minimum expired: rescan
+        this.min = 1; this.left = n;
+        for (let j = 0; j < n; j++) { const z = (p + 1 + j) % n; if (this.req[z] <= this.min) { this.min = this.req[z]; this.left = j + 1; } }
+      }
+      this.env = Math.min(this.min, this.env + (this.min - this.env) * this.rel);
+      this.sum += this.env - this.avg[p]; this.avg[p] = this.env;
+      const o = this.p = (p + 1) % n, g = this.sum / n;
+      O[0][i] = Math.max(-c * this.guard, Math.min(c * this.guard, this.dl[o] * g));
+      O[1][i] = Math.max(-c * this.guard, Math.min(c * this.guard, this.dr[o] * g));
+    }
+    return true;
+  }
+}
+registerProcessor('limiter', Limiter);
+</script>
+
+<script>
+'use strict';
+/* ===================== MATERIALS ===================== */
+const MATERIALS = { // pitch factor, alpha 1/s, beta s, detune cents: see SPEC 3.2
+  glass: { name: 'Glass', pitch: 1.05, alpha: 3.5, beta: 4e-7, detune: 3, color: 'glass' },
+  steel: { name: 'Steel', pitch: 1, alpha: 0.8, beta: 3e-8, detune: 2, color: 'steel' },
+  oak: { name: 'Oak', pitch: 0.75, alpha: 22, beta: 4e-6, detune: 12, color: 'oak' },
+};
+const BASE_HZ = 220, SR = 48000, MODES = 64, NU = 0.3;
+function seeded(seed) { // mulberry32
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h; };
+
+/* ===================== MODES (analytic objects) =====================
+   A model is { w, h, omega[], shape(k, x, y) }. x, y run -0.5..0.5 across the object;
+   omega is dimensionless (frequency x length squared); shapes have RMS 1. */
+function barModel(count) {
+  const beta = [];
+  for (let n = 1; n <= count; n++) {
+    let b = (n + 0.5) * Math.PI;
+    for (let i = 0; i < 6; i++) { const u = 1 / Math.cosh(b); b -= (Math.cos(b) - u) / (-Math.sin(b) + u * Math.tanh(b)); }
+    beta.push(b);
+  }
+  return {
+    w: 1, h: 0.16, omega: beta.map(b => b * b * Math.sqrt(1 - NU * NU)),
+    shape(k, x) {
+      const b = beta[k], a = Math.abs(x), p = Math.exp(b * (a - 0.5)), q = Math.exp(-b * (a + 0.5)), e = Math.exp(-b);
+      return k % 2 ? Math.sin(b * x) / Math.sin(b / 2) + Math.sign(x) * (p - q) / (1 - e)
+                   : Math.cos(b * x) / Math.cos(b / 2) + (p + q) / (1 + e);
+    }
+  };
+}
+// Orthonormal Legendre polynomials on -0.5..0.5 with first and second derivatives.
+function legendre(n, x) {
+  const t = 2 * x, P = [1, t], D = [0, 1], E = [0, 0];
+  for (let k = 1; k < n - 1; k++) {
+    P[k + 1] = ((2 * k + 1) * t * P[k] - k * P[k - 1]) / (k + 1);
+    D[k + 1] = D[k - 1] + (2 * k + 1) * P[k]; E[k + 1] = E[k - 1] + (2 * k + 1) * D[k];
+  }
+  for (let k = 0; k < n; k++) { const s = Math.sqrt(2 * k + 1); P[k] *= s; D[k] *= 2 * s; E[k] *= 4 * s; }
+  return [P, D, E];
+}
+function gauss(n) { // nodes and weights on -0.5..0.5
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let x = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), d;
+    for (let it = 0; it < 20; it++) {
+      let a = 1, b = x; for (let k = 1; k < n; k++) [a, b] = [b, ((2 * k + 1) * x * b - k * a) / (k + 1)];
+      d = n * (x * b - a) / (x * x - 1); x -= b / d;
+    }
+    out.push([x / 2, 1 / ((1 - x * x) * d * d)]);
+  }
+  return out;
+}
+function eigSym(A) { // cyclic Jacobi; rows of V are eigenvectors
+  const n = A.length, V = A.map((_, i) => { const r = new Float64Array(n); r[i] = 1; return r; });
+  let scale = 0; for (const r of A) for (const x of r) scale = Math.max(scale, Math.abs(x));
+  for (let sweep = 0; sweep < 30; sweep++) {
+    let rotated = false;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      const apq = A[p][q];
+      if (Math.abs(apq) < 1e-14 * scale) continue;
+      rotated = true;
+      const th = (A[q][q] - A[p][p]) / (2 * apq), t = (th < 0 ? -1 : 1) / (Math.abs(th) + Math.hypot(th, 1)), c = 1 / Math.hypot(t, 1), s = t * c;
+      for (let k = 0; k < n; k++) { const r = A[k], a = r[p], b = r[q]; r[p] = c * a - s * b; r[q] = s * a + c * b; }
+      const P = A[p], Q = A[q], vp = V[p], vq = V[q];
+      for (let k = 0; k < n; k++) {
+        const a = P[k], b = Q[k]; P[k] = c * a - s * b; Q[k] = s * a + c * b;
+        const g = vp[k], h = vq[k]; vp[k] = c * g - s * h; vq[k] = s * g + c * h;
+      }
+    }
+    if (!rotated) break;
+  }
+  return V.map((v, i) => ({ val: A[i][i], vec: v }));
+}
+// Free rectangular plate, Rayleigh-Ritz. h = height / width.
+function plateModel(h, count, n = 18) {
+  const zero = () => Array.from({ length: n }, () => new Float64Array(n)), A = zero(), B = zero(), C = zero();
+  for (const [x, w] of gauss(n + 2)) {
+    const [P, D, E] = legendre(n, x);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      A[i][j] += w * E[i] * E[j]; B[i][j] += w * D[i] * D[j]; C[i][j] += w * E[i] * P[j];
+    }
+  }
+  const h2 = h * h, h4 = h2 * h2, all = [];
+  for (let px = 0; px < 2; px++) for (let py = 0; py < 2; py++) { // the four symmetry families separate
+    const basis = [];
+    for (let i = px; i < n; i += 2) for (let j = py; j < n; j += 2) basis.push([i, j]);
+    const K = basis.map(([i, j]) => Float64Array.from(basis, ([k, l]) =>
+      (j === l ? A[i][k] : 0) + (i === k ? A[j][l] / h4 : 0) +
+      (NU * (C[i][k] * C[l][j] + C[k][i] * C[j][l]) + 2 * (1 - NU) * B[i][k] * B[j][l]) / h2));
+    for (const { val, vec } of eigSym(K)) if (val > 1) all.push({ om: Math.sqrt(val), basis, vec }); // drops the 3 rigid motions
+  }
+  all.sort((a, b) => a.om - b.om); all.length = Math.min(count, all.length);
+  let cx, cy, PX, PY;
+  return {
+    w: 1, h, omega: all.map(m => m.om),
+    shape(k, x, y) {
+      if (x !== cx) { PX = legendre(n, x)[0]; cx = x; } if (y !== cy) { PY = legendre(n, y)[0]; cy = y; }
+      const { basis, vec } = all[k]; let s = 0;
+      for (let i = 0; i < vec.length; i++) s += vec[i] * PX[basis[i][0]] * PY[basis[i][1]];
+      return s;
+    }
+  };
+}
+const MODELS = { plate: plateModel(0.78, MODES), bar: barModel(24) };
+const REF = MODELS.plate.omega[0]; // steel plate at 100% has its lowest mode at BASE_HZ
+
+/* ===================== OBJECT + GESTURE -> VOICE DATA ===================== */
+const state = { shape: 'plate', material: 'steel', hardness: 0.62, size: 1, width: 0.8, drive: 1 };
+function objectModes(st) {
+  const m = MODELS[st.shape], mat = MATERIALS[st.material], rnd = seeded(hash(st.material)), out = [];
+  for (let k = 0; k < m.omega.length; k++) {
+    const f = BASE_HZ * m.omega[k] / REF * mat.pitch / st.size * Math.pow(2, (rnd() * 2 - 1) * mat.detune / 1200);
+    if (f < 0.45 * SR) out.push({ k, f, sigma: mat.alpha + mat.beta * f * f });
+  }
+  return out;
+}
+const forceFromHold = ms => Math.min(1, Math.max(0, ms - 100) / 500); // up to 100 ms is a plain click, 600 ms is full
+function pulseSeconds(st, force) { // 8 ms down to 0.2 ms; a full-force hit is always 30% shorter
+  return 0.008 * Math.pow(0.0002 / 0.7 / 0.008, st.hardness) * (1 - 0.3 * force); }
+// Two virtual contact mics at unequal spots decide where each mode sits between the speakers.
+// Chosen by search so that a centre hit stays centred on both objects and all three materials.
+const MIC_L = [-0.3, 0.36], MIC_R = [0.24, -0.15];
+function stereo(model, k, f, x, width) {
+  const l = Math.abs(model.shape(k, ...MIC_L)), r = Math.abs(model.shape(k, ...MIC_R));
+  const low = Math.min(1, Math.max(0.25, f / 800));
+  const pan = Math.max(-0.6, Math.min(0.6, width * (0.6 * low * (r - l) / (r + l + 1e-9) + 0.6 * x)));
+  const phase = width * (k % 2 ? -1 : 1) * (22 + 13 * ((k * 0.618) % 1)) * Math.PI / 180;
+  const a = (pan + 1) * Math.PI / 4, gl = Math.SQRT2 * Math.cos(a), gr = Math.SQRT2 * Math.sin(a);
+  return [gl * Math.cos(phase), gl * Math.sin(phase), gr * Math.cos(phase), -gr * Math.sin(phase)];
+}
+const LEVEL = 0.9;
+function strikeEvent(st, x, y, force, at = 0) {
+  const model = MODELS[st.shape], ms = objectModes(st), n = ms.length, arr = () => new Float64Array(n);
+  const e = { type: 'strike', at, rev: `${st.shape} ${st.material} ${st.size}`, c: arr(), s: arr(), g: arr(), lr: arr(), li: arr(), rr: arr(), ri: arr(),
+    len: Math.max(4, Math.round(pulseSeconds(st, force) * SR)) };
+  const amp = LEVEL / Math.sqrt(n) * Math.pow(10, (force - 1) * 24 / 20);
+  ms.forEach(({ k, f, sigma }, i) => {
+    const r = Math.exp(-sigma / SR), w = 2 * Math.PI * f / SR;
+    e.c[i] = r * Math.cos(w); e.s[i] = r * Math.sin(w); e.g[i] = amp * model.shape(k, x, y);
+    [e.lr[i], e.li[i], e.rr[i], e.ri[i]] = stereo(model, k, f, x, st.width);
+  });
+  return e;
+}
+
+/* ===================== AUDIO GRAPH ===================== */
+const DSP_URL = 'data:text/javascript,' + encodeURIComponent(document.getElementById('dsp').textContent);
+async function buildGraph(ctx, options = {}) {
+  await ctx.audioWorklet.addModule(DSP_URL);
+  const node = new AudioWorkletNode(ctx, 'bank', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: options });
+  if (options.raw) { node.connect(ctx.destination); return { bank: node }; }
+  const lim = new AudioWorkletNode(ctx, 'limiter', { outputChannelCount: [2], processorOptions: { guard: options.guard } });
+  node.connect(lim).connect(ctx.destination);
+  return { bank: node, limiter: lim };
+}
+// Offline render with the same processors. strikes: [{ t, x, y, force }]
+async function render(st, strikes, seconds, raw = false, guard = true) {
+  const ctx = new OfflineAudioContext(2, Math.round(seconds * SR), SR);
+  const events = strikes.map(s => strikeEvent({ ...st, ...s.st }, s.x, s.y, s.force, Math.round((s.t || 0) * SR))).sort((a, b) => a.at - b.at);
+  await buildGraph(ctx, { events, raw, guard, drive: st.drive });
+  const b = await ctx.startRendering();
+  return [b.getChannelData(0), b.getChannelData(1)];
+}
+const audio = { ctx: null, bank: null, taps: null, ready: null, levels: new Float32Array(96), active: 0, last: null };
+function wakeAudio() {
+  if (!audio.ready) {
+    audio.ready = (async () => {
+      const ctx = audio.ctx = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' });
+      const g = await buildGraph(ctx, { drive: state.drive });
+      const split = ctx.createChannelSplitter(2);
+      audio.taps = [0, 1].map(c => { const a = ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, c); return a; });
+      g.limiter.connect(split);
+      audio.bank = g.bank;
+      g.bank.port.onmessage = ({ data }) => { audio.levels = data.levels; audio.active = data.active; audio.last = data; };
+    })();
+    audio.ready.catch(err => {
+      const box = document.getElementById('error'); box.hidden = false;
+      box.textContent = 'Sound could not start: ' + err.message + '. Try a current version of Chrome or Edge.';
+    });
+  }
+  if (audio.ctx && audio.ctx.state !== 'running') audio.ctx.resume();
+  return audio.ready;
+}
+async function strike(x, y, force) {
+  const e = strikeEvent(state, x, y, force);
+  ripples.push({ x, y, force, t: performance.now() }); kick();
+  if (audio.bank) { if (audio.ctx.state !== 'running') audio.ctx.resume(); audio.sentAt = audio.ctx.currentTime; audio.mainMs = performance.now() - audio.upAt; audio.bank.port.postMessage(e); }
+  else { try { await wakeAudio(); } catch { return; } audio.bank.port.postMessage(e); }
+  audio.active = 1; idle = 0; kick();
+}
+function silence() { holds.clear(); if (audio.bank) audio.bank.port.postMessage({ type: 'silence' }); kick(); }
+
+/* ===================== DRAWING ===================== */
+const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = Object.fromEntries(['bench', 'line', 'edge', 'text', 'muted', 'accent', 'hot', 'glass', 'glass-tint', 'steel', 'steel-dark', 'oak', 'oak-grain', 'shine', 'shadow'].map(n => [n, css('--' + n)]));
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const play = $('play'), wave = $('wave'), spec = $('spec'), meter = $('meter');
+const ripples = [], holds = new Map(), cursor = { x: 0.3, y: -0.2, show: false };
+let hover = null, picked = -1, modes = [], idle = 0, queued = false, peakHold = -120;
+function fit(c) {
+  const d = devicePixelRatio || 1, r = c.getBoundingClientRect(), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r.width, r.height); return [g, r.width, r.height];
+}
+function box() { // object rectangle in canvas pixels; size changes the drawing, gently, so small objects stay playable
+  const w = play.clientWidth, h = play.clientHeight, m = MODELS[state.shape];
+  const s = Math.min(w * 0.8, (h - 130) / m.h) * (0.82 + 0.09 * Math.log2(state.size));
+  return { x: (w - s) / 2, y: (h - s * m.h) / 2, w: s, h: s * m.h };
+}
+function toObject(px, py) {
+  const b = box(), x = (px - b.x) / b.w - 0.5, y = (py - b.y) / b.h - 0.5;
+  return Math.abs(x) <= 0.5 && Math.abs(y) <= 0.5 ? { x, y } : null;
+}
+function drawStage(now) {
+  const [g, W, H] = fit(play), b = box(), mat = MATERIALS[state.material];
+  g.save();
+  g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 4);
+  g.shadowColor = COL.shadow; g.shadowBlur = 30; g.shadowOffsetY = 14; g.fillStyle = COL[mat.color]; g.fill();
+  g.shadowColor = 'transparent'; g.clip();
+  const rnd = seeded(hash(state.material + 'skin'));
+  if (state.material === 'oak') {
+    for (let i = 0; i < 46; i++) {
+      const y = b.y + rnd() * b.h, a = 2 + rnd() * 7, p = rnd() * 6;
+      g.strokeStyle = COL['oak-grain']; g.globalAlpha = 0.1 + rnd() * 0.25; g.lineWidth = 0.6 + rnd() * 1.6; g.beginPath();
+      for (let i = 0; i <= 24; i++) g.lineTo(b.x + b.w * i / 24, y + Math.sin(p + i * 0.23) * a);
+      g.stroke();
+    }
+  } else if (state.material === 'steel') {
+    for (let i = 0; i < 160; i++) { g.fillStyle = rnd() > .5 ? COL.shine : COL['steel-dark']; g.globalAlpha = rnd() * 0.09; g.fillRect(b.x, b.y + rnd() * b.h, b.w, 1); }
+  } else {
+    g.globalAlpha = 0.55; g.fillStyle = COL['glass-tint']; g.fillRect(b.x, b.y, b.w, b.h);
+    g.globalAlpha = 0.13; g.fillStyle = COL.shine;
+    for (const [o, w] of [[0.18, 0.1], [0.34, 0.03], [0.72, 0.06]]) { g.beginPath(); const x = b.x + b.w * o, d = b.h * 0.35; g.moveTo(x + d, b.y); g.lineTo(x + d + b.w * w, b.y); g.lineTo(x + b.w * w - d, b.y + b.h); g.lineTo(x - d, b.y + b.h); g.fill(); }
+  }
+  g.globalAlpha = 1;
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i], age = (now - r.t) / 700; if (age >= 1) { ripples.splice(i, 1); continue; }
+    const x = b.x + (r.x + 0.5) * b.w, y = b.y + (r.y + 0.5) * b.h;
+    for (let j = 0; j < 3; j++) {
+      const a = calm.matches ? 0.12 : age - j * 0.12; if (a <= 0 || (calm.matches && j)) continue;
+      g.globalAlpha = (1 - age) * (0.6 + 0.4 * r.force);
+      for (const [c, w] of [[COL.bench, 5], [COL.accent, 2.5]]) { g.strokeStyle = c; g.lineWidth = w + 3 * r.force * (1 - age); g.beginPath(); g.arc(x, y, 6 + a * b.w * 0.55, 0, 7); g.stroke(); }
+    }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+  g.strokeStyle = COL.edge; g.lineWidth = 1; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 4); g.stroke();
+  // dimension line
+  const dy = Math.min(H - 22, b.y + b.h + 34);
+  g.strokeStyle = COL.edge; g.beginPath(); g.moveTo(b.x, dy - 6); g.lineTo(b.x, dy + 6); g.moveTo(b.x + b.w, dy - 6); g.lineTo(b.x + b.w, dy + 6);
+  g.moveTo(b.x, dy); g.lineTo(b.x + b.w, dy); g.stroke();
+  g.font = '14px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const label = `${Math.round(state.size * 100)}%, lowest mode ${hz(modes[0].f)}`, tw = g.measureText(label).width + 20;
+  g.fillStyle = COL.bench; g.fillRect(W / 2 - tw / 2, dy - 10, tw, 20); g.fillStyle = COL.muted; g.fillText(label, W / 2, dy);
+  if (cursor.show) {
+    const x = b.x + (cursor.x + 0.5) * b.w, y = b.y + (cursor.y + 0.5) * b.h;
+    for (const [c, w] of [[COL.bench, 5], [COL.text, 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - 12, y); g.lineTo(x + 12, y); g.moveTo(x, y - 12); g.lineTo(x, y + 12); g.stroke(); }
+  }
+  for (const h of holds.values()) {
+    if (h.moved) continue;
+    const x = b.x + (h.x + 0.5) * b.w, y = b.y + (h.y + 0.5) * b.h, f = forceFromHold(now - h.t);
+    for (const [c, w] of [[COL.bench, 7], [f >= 1 ? COL.hot : COL.accent, 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 10 + 24 * f, 0, 7); g.stroke(); }
+  }
+}
+function drawWave() {
+  const [g, W, H] = fit(wave), buf = drawWave.b || (drawWave.b = new Float32Array(2048)); let pk = [0, 0];
+  g.strokeStyle = COL.line; g.lineWidth = 1; g.beginPath(); g.moveTo(0, H / 4); g.lineTo(W, H / 4); g.moveTo(0, H * 3 / 4); g.lineTo(W, H * 3 / 4); g.stroke();
+  if (audio.taps) audio.taps.forEach((t, c) => {
+    t.getFloatTimeDomainData(buf); g.strokeStyle = COL.accent; g.lineWidth = 1.5; g.beginPath();
+    for (let i = 0; i < 2048; i++) { const v = buf[i]; pk[c] = Math.max(pk[c], Math.abs(v)); g.lineTo(i / 2047 * W, H * (0.25 + c / 2) - v * H * 0.24); }
+    g.stroke();
+  });
+  g.fillStyle = COL.muted; g.font = '13px system-ui,sans-serif'; g.textBaseline = 'top'; g.fillText('L', 6, 4); g.fillText('R', 6, H / 2 + 4);
+  return pk;
+}
+const toDb = v => 20 * Math.log10(v + 1e-9), hz = f => f < 1000 ? `${Math.round(f)} Hz` : `${(f / 1000).toFixed(2)} kHz`;
+function drawMeter(pk) {
+  const [g, W, H] = fit(meter), db = pk.map(toDb), y = v => H * Math.min(1, Math.max(0, -v / 60));
+  db.forEach((d, c) => {
+    const x = 34 + c * 40; g.fillStyle = COL.line; g.fillRect(x, 0, 30, H); g.fillStyle = COL.accent; g.fillRect(x, y(d), 30, H - y(d));
+  });
+  g.fillStyle = COL.muted; g.font = '13px system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'right';
+  for (const v of [-6, -24, -48]) g.fillText(v, 28, y(v));
+  const m = Math.max(...db); peakHold = Math.max(m, peakHold - 0.5); $('peak').textContent = peakHold < -90 ? 'silent' : peakHold.toFixed(1) + ' dB';
+}
+function drawSpec() {
+  const [g, W, H] = fit(spec), n = modes.length, bw = W / n, at = hover || (cursor.show ? cursor : null), model = MODELS[state.shape];
+  for (let i = 0; i < n; i++) {
+    const x = i * bw + Math.min(1.5, bw * 0.15), w = Math.max(1, bw - Math.min(3, bw * 0.3));
+    if (at) { const p = Math.min(1, Math.abs(model.shape(modes[i].k, at.x, at.y)) / 3); g.fillStyle = COL.line; g.fillRect(x, H - 6 - p * (H - 12), w, p * (H - 12)); }
+    const lv = Math.max(0, 1 + toDb(audio.levels[i] || 0) / 80); // -80 dB at the base
+    g.fillStyle = i === picked ? COL.text : COL.edge; g.fillRect(x, H - 4, w, 4);
+    if (lv > 0) { const h = Math.min(1, lv) * (H - 12); g.fillStyle = lv > 0.65 ? COL.hot : COL.accent; g.fillRect(x, H - 6 - h, w, h); }
+    if (i === picked) { g.strokeStyle = COL.text; g.lineWidth = 1; g.strokeRect(x - 1, 1, w + 2, H - 2); }
+  }
+}
+function describe() {
+  const m = modes[picked];
+  $('modeinfo').textContent = m ? `Mode ${picked + 1}: ${hz(m.f)}, fades in ${(6.91 / m.sigma).toPrecision(2)} s` : `${modes.length} modes, hover to inspect`;
+}
+function frame(now) {
+  queued = false;
+  if (audio.bank && audio.active) audio.bank.port.postMessage({ type: 'poll', rev: `${state.shape} ${state.material} ${state.size}` });
+  drawStage(now); drawSpec(); drawMeter(drawWave());
+  if (audio.active || peakHold > -90) idle = 0; else idle++;
+  if (holds.size || ripples.length || idle < 20) kick();
+}
+function kick() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+
+/* ===================== UI ===================== */
+function refresh() {
+  modes = objectModes(state); if (picked >= modes.length) picked = -1;
+  const mat = MATERIALS[state.material];
+  $('hardO').textContent = (pulseSeconds(state, 0) * 1000).toFixed(1) + ' ms contact';
+  $('sizeO').textContent = Math.round(state.size * 100) + '%'; $('widthO').textContent = Math.round(state.width * 100) + '%';
+  $('driveO').textContent = (20 * Math.log10(state.drive)).toFixed(1) + ' dB';
+  $('matinfo').textContent = `${mat.name} rings for about ${(6.91 / modes[0].sigma).toPrecision(2)} s at ${hz(modes[0].f)}.`;
+  describe(); idle = 0; kick();
+}
+for (const [id, m] of Object.entries(MATERIALS)) {
+  const l = document.createElement('label'); l.className = 'pick'; l.style.setProperty('--sw', `var(--${m.color})`);
+  l.innerHTML = `<input type="radio" name="material" value="${id}"><span>${m.name}</span>`; $('mats').append(l);
+}
+document.querySelector(`[name=material][value=${state.material}]`).checked = true;
+document.addEventListener('change', e => { if (e.target.name === 'shape' || e.target.name === 'material') { state[e.target.name] = e.target.value; refresh(); } });
+function readSliders() {
+  state.hardness = $('hard').value / 100; state.size = Math.pow(2, $('size').value / 12); state.width = $('width').value / 100;
+  state.drive = Math.pow(10, $('drive').value / 100); if (audio.bank) audio.bank.port.postMessage({ type: 'drive', value: state.drive });
+  refresh();
+}
+for (const id of ['hard', 'size', 'width', 'drive']) $(id).addEventListener('input', readSliders);
+
+play.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  const p = toObject(e.offsetX, e.offsetY); cursor.show = false; if (!p) { kick(); return; }
+  wakeAudio().catch(() => {}); play.setPointerCapture(e.pointerId);
+  holds.set(e.pointerId, { ...p, t: e.timeStamp, px: e.offsetX, py: e.offsetY, slop: e.pointerType === 'touch' ? 10 : 6 }); kick();
+});
+play.addEventListener('pointermove', e => {
+  hover = toObject(e.offsetX, e.offsetY); play.style.cursor = hover ? 'crosshair' : 'not-allowed';
+  const h = holds.get(e.pointerId); if (h && Math.hypot(e.offsetX - h.px, e.offsetY - h.py) > h.slop) h.moved = true;
+  if (h && e.pointerType === 'mouse' && !(e.buttons & 1)) release(e); // left button let go while another is held
+  idle = 0; kick();
+});
+function release(e) {
+  const h = holds.get(e.pointerId); holds.delete(e.pointerId);
+  if (h && !h.moved) { audio.upAt = e.timeStamp; strike(h.x, h.y, forceFromHold(e.timeStamp - h.t)); } else kick();
+}
+play.addEventListener('pointerup', release);
+play.addEventListener('pointercancel', e => { holds.delete(e.pointerId); kick(); });
+play.addEventListener('pointerleave', () => { hover = null; idle = 0; kick(); });
+play.addEventListener('focus', () => { if (play.matches(':focus-visible')) { cursor.show = true; kick(); } });
+play.addEventListener('blur', () => { cursor.show = false; holds.delete('key'); kick(); });
+play.addEventListener('keydown', e => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (d) {
+    e.preventDefault(); const s = e.shiftKey ? 0.1 : 0.02, lim = v => Math.max(-0.5, Math.min(0.5, v));
+    cursor.x = lim(cursor.x + d[0] * s); cursor.y = lim(cursor.y + d[1] * s); cursor.show = true; hover = null;
+    idle = 0; kick();
+  } else if (e.key === 'Enter') {
+    e.preventDefault(); if (e.repeat || holds.has('key')) return; wakeAudio().catch(() => {});
+    cursor.show = true; holds.set('key', { x: cursor.x, y: cursor.y, t: performance.now() }); kick();
+  }
+});
+play.addEventListener('keyup', e => {
+  if (e.key !== 'Enter') return; const h = holds.get('key'); holds.delete('key');
+  if (h) strike(h.x, h.y, forceFromHold(performance.now() - h.t));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') silence(); });
+spec.addEventListener('pointermove', e => { picked = Math.min(modes.length - 1, Math.floor(e.offsetX / spec.clientWidth * modes.length)); describe(); idle = 0; kick(); });
+spec.addEventListener('pointerleave', () => { picked = -1; describe(); idle = 0; kick(); });
+spec.addEventListener('blur', () => { picked = -1; describe(); kick(); });
+spec.addEventListener('keydown', e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return;
+  e.preventDefault(); picked = Math.max(0, Math.min(modes.length - 1, picked + d)); describe(); idle = 0; kick();
+});
+new ResizeObserver(() => { idle = 0; kick(); }).observe(document.body);
+readSliders();
+window.strikeLab = { render, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold }; // for tests
+</script>
+</body>
+</html>
