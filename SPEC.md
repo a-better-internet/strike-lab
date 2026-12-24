@@ -2,7 +2,7 @@
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
 Progress: M1 to M6 built. M6, drones, was asked for by the user on 24 December 2026. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 18 (drawn shapes accepted), 25 (scrapes and morphs accepted), 33 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Listening checks 18 (drawn shapes accepted), 33 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -339,7 +339,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 22. (A) Damping at a point shortens modes in proportion to their strength there. It works with the left button also held.
 23. (A) All 10 materials differ pairwise by at least 5% in pitch or 20% in decay at 200 Hz or 5 kHz, and their lowest mode is audible (above 40 Hz) on the default plate.
 24. (M) Every gesture works on touch through the tool selector, and with a trackpad.
-25. (L) Scrapes respond smoothly to speed; morphing has no zipper noise [B]. All 10 materials are recognisable. Scrapes and morphs accepted by the user on 24 December 2026; telling the 10 materials apart is still open.
+25. (L) Scrapes respond smoothly to speed; morphing has no zipper noise [B]. All 10 materials are recognisable. Accepted by the user on 24 December 2026.
 
 ### M4 Ship
 26. (A) One click exports a ZIP of 12 valid WAV files with the specified names and format [B].
