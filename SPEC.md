@@ -2,7 +2,7 @@
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
 Progress: M1 to M5 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18, 25, 33, 38, 52 and 59, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Listening checks 9, 18, 25, 33, 52 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -348,7 +348,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 36. (A) Three regimes exist: *sings* (loudest partial is one of the 5 lowest modes), *squeals* (loudest is mode 10 or higher)
     and *chokes* (no partial sustains within 20 dB of the singing level).
 37. (A) Roll hits the set rate within 5% and uses one voice. A quick right-click rolls; a long one damps.
-38. (L) Bowing a steel disc gives a stable singing tone [B]. First version rejected by the user as too pure; second version awaits listening.
+38. (L) Bowing a steel disc gives a stable singing tone [B]. First version rejected by the user as too pure; the second (decision 28, medium roughness) accepted by the user on 24 December 2026.
 54. (A) With Hold bow at the default setting, at least 4 of overtones 2 to 8 are within 20 dB of the note, and the level, in 0.1 s steps, wanders by 0.8 to 4 dB.
 
 ### 3D look
@@ -369,7 +369,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 |---|---|
 | Other browsers treat `file://` differently. Only Chromium could be tested here | Decision 5; try Blob if `data:` fails; user checks Safari and Firefox at M1 |
 | The solve exceeds 1 s on a slower laptop (0.7 s here for a full square) | Fewer modes first, rest in background; faster small-matrix step (about 40% of the time now) |
-| The bow sings by measurement but may still sound synthetic | Decisions 27 and 28 are tuned by ear; L38 decides |
+| The bow sings by measurement but may still sound synthetic | Closed: the user accepted the sound (L38) |
 | Material numbers sound wrong [B] | Kept in one table; tuned by ear at each L check |
 | Thin plates put much energy in high modes and may sound harsh | Mallet hardness, damping and mode count; L9 and L18 |
 | Audio dropouts on weak machines | Culling, mode count control, visible load warning |
