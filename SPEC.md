@@ -2,7 +2,7 @@
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
 Progress: M1 to M5 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18, 25, 33, 52 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Listening checks 9, 18 (drawn shapes accepted), 25, 33, 52 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -315,7 +315,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 15. (A) Self-crossing, tiny, split and too-thin outlines give the stated result or message, never a hang.
 16. (A) Mode shapes display after commit, with nodal lines matching the known first patterns of a square and disc; a still version shows with reduced motion.
 17. (A) The page stays responsive during a 96 x 96 solve: no main-thread task over 50 ms.
-18. (L) Several drawn shapes sound like believable, distinct objects; Plate and Membrane are compared [B: "plays correctly"].
+18. (L) Several drawn shapes sound like believable, distinct objects; Plate and Membrane are compared [B: "plays correctly"]. Drawn shapes accepted by the user on 24 December 2026; the Plate and Membrane comparison is still open.
 
 ### M3 Touch
 43. (A) Small room and hall lengthen the tail, hall more. Every room setting, including None, is stereo.
