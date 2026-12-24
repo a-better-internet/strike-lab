@@ -2,7 +2,7 @@
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
 Progress: M1 to M6 built. M6, drones, was asked for by the user on 24 December 2026. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 18 (drawn shapes accepted), 25, 33, 59 (tilt accepted) and 67 (drones), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Listening checks 18 (drawn shapes accepted), 25, 33 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -368,7 +368,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 64. (A) Drones repeat exactly, record, export and vary like every other sound.
 65. (A) A drone is stereo with no room effect.
 66. (A) Placing, moving, removing, keyboard, touch, Escape, presets, and changes of shape and material work as in 3.3.
-67. (L) Drones sound good, and the points audibly affect each other.
+67. (L) Drones sound good, and the points audibly affect each other. Accepted by the user on 24 December 2026.
 
 ### 3D look
 55. (A) The object shows a side wall and uneven light; at rest its face is undistorted.
