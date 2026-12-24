@@ -111,7 +111,7 @@ input:disabled{opacity:.45}
   body{display:block;height:auto}
   header{flex-wrap:wrap;gap:12px}
   #stage{display:flex;flex-direction:column}
-  #bar{position:static;flex-wrap:wrap;gap:8px}
+  #bar{position:relative;flex-wrap:wrap;gap:8px}
   #play{position:relative;flex:none;height:46vh;min-height:300px}
   #bar #status{flex-basis:100%}
   @media(max-width:480px){#acts .pick span{padding-left:9px;padding-right:9px}}
@@ -1252,10 +1252,11 @@ function skin(g, id, x, y, w, h) { // one material's surface
   } else if (id === 'ceramic') { const s = g.createLinearGradient(x, y, x + w * 0.6, y + h); s.addColorStop(0, COL.shine); s.addColorStop(0.5, COL[m.color]); g.fillStyle = s; dim(0.5); g.fillRect(x, y, w, h); }
   g.globalAlpha = a;
 }
+const roundness = o => o.holes.length ? 0 : o.kind === 'tube' ? 1 : o.kind === 'bell' ? 2 : 0; // once cut, they are flat plates
 function texture(g, x, y, w, h) {
   skin(g, state.material, x, y, w, h);
   if (state.blend) { g.globalAlpha = state.blend; skin(g, state.materialB, x, y, w, h); g.globalAlpha = 1; }
-  if (!lit() && (state.object.kind === 'tube' || state.object.kind === 'bell')) { // round bodies get a rounded shade
+  if (!lit() && roundness(state.object)) { // round bodies get a rounded shade
     const across = state.object.kind === 'tube' ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
     across.addColorStop(0, COL.shadow); across.addColorStop(0.35, 'transparent'); across.addColorStop(0.6, 'transparent'); across.addColorStop(1, COL.shadow);
     g.globalAlpha = 0.55; g.fillStyle = across; g.fillRect(x, y, w, h);
@@ -1277,7 +1278,10 @@ function getSprite(b) { // the object's picture, redrawn only when something abo
 // The object is a slab seen by a fixed eye. At rest its front face lies exactly in the canvas plane, so nothing is distorted.
 // Only the picture moves: the sound is made from the point on the face, never from the tilt.
 const EYE = [0.55, 1.15, 2.6], DEEP = 0.075, LEAN = 0.115; // in plate lengths; the most it tilts, about 6.5 degrees
-const tilt = { x: 0, y: 0, vx: 0, vy: 0, t: 0, U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] };
+const tilt = { x: 0, y: 0, vx: 0, vy: 0, t: 0, ox: 0, oy: 0, U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] };
+let pin = null; // the point under a pressed pointer: the object pivots about it, so it stays under a still hand
+const place = at => { const b = box(); return [(at[0] - b.cx) / b.s, (at[1] - b.cy) / b.s]; };
+function pinAt(id, at) { const P = place(at); tilt.ox *= 0.9; tilt.oy *= 0.9; pin = { id, P, c: flat(...P) }; }
 function aimTilt() { // the slab's own axes in space
   const { x, y } = tilt, l = Math.hypot(x, y, 1), N = tilt.N = [x / l, y / l, 1 / l], m = Math.hypot(1, x), U = tilt.U = [1 / m, 0, -x / m];
   tilt.V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]];
@@ -1285,27 +1289,29 @@ function aimTilt() { // the slab's own axes in space
 function nudge(x, y, force) { if (calm.matches || !lit()) return; const p = 0.5 + 0.6 * force; tilt.vx += x * 4.2 * p; tilt.vy += y * 4.2 * p; } // a hit pushes its side away
 function swayTilt(now) { // a soft spring; whatever is pressed on the object leans it
   let gx = 0, gy = 0, on = false; const press = (x, y, a) => { gx += x * a; gy += y * a; on = true; };
-  if (calm.matches || !lit() || tool !== 'play') { const was = tilt.x || tilt.y; tilt.x = tilt.y = tilt.vx = tilt.vy = 0; tilt.t = now; if (was) aimTilt(); return false; }
-  for (const h of holds.values()) if (h.on) press(h.x, h.y, 0.12 + 0.14 * pressure(h.pen));
+  if (calm.matches || !lit() || tool !== 'play') { const was = tilt.x || tilt.y; tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.ox = tilt.oy = 0; pin = null; tilt.t = now; if (was) aimTilt(); return false; }
+  for (const h of holds.values()) if (h.on && !h.away) press(h.x, h.y, 0.12 + 0.14 * pressure(h.pen));
   for (const f of fingers.values()) press(f.x, f.y, 0.16);
   if (drone) press(drone.x + 0.12 * Math.sin(now / 900), drone.y + 0.1 * Math.sin(now / 1310), 0.2);
-  let dt = Math.min(0.1, Math.max(0, (now - tilt.t) / 1000)); tilt.t = now;
+  const still = !tilt.x && !tilt.y; let dt = Math.min(still ? 0.016 : 0.1, Math.max(0, (now - tilt.t) / 1000)); tilt.t = now; // from rest, begin at the beginning
+  if (pin && !holds.has(pin.id) && !fingers.has(pin.id)) pin = null; const ease = Math.exp(-dt * 9);
   for (; dt > 0; dt -= 0.004) {
     const h = Math.min(dt, 0.004); tilt.vx += ((gx - tilt.x) * 170 - tilt.vx * 7.5) * h; tilt.vy += ((gy - tilt.y) * 170 - tilt.vy * 7.5) * h; tilt.x += tilt.vx * h; tilt.y += tilt.vy * h;
     const l = Math.hypot(tilt.x, tilt.y); if (l > LEAN) { tilt.x *= LEAN / l; tilt.y *= LEAN / l; tilt.vx *= 0.8; tilt.vy *= 0.8; }
   }
-  if (!on && Math.hypot(tilt.x, tilt.y) < 3e-4 && Math.hypot(tilt.vx, tilt.vy) < 3e-3) { const was = tilt.x || tilt.y; tilt.x = tilt.y = tilt.vx = tilt.vy = 0; aimTilt(); return !!was; }
-  aimTilt(); return true;
+  if (!pin) { tilt.ox *= ease; tilt.oy *= ease; }
+  if (!on && !pin && Math.hypot(tilt.ox, tilt.oy) < 5e-4 && Math.hypot(tilt.x, tilt.y) < 3e-4 && Math.hypot(tilt.vx, tilt.vy) < 3e-3) { const was = tilt.x || tilt.y; tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.ox = tilt.oy = 0; aimTilt(); return !!was; }
+  aimTilt(); if (pin) { const q = proj(...pin.c); tilt.ox += pin.P[0] - q[0]; tilt.oy += pin.P[1] - q[1]; } return true;
 }
 function flat(x, y) { // canvas point, in object units from the centre, to the point of the front face under it
-  if (!tilt.x && !tilt.y) return [x, y];
+  if (!tilt.x && !tilt.y && !tilt.ox && !tilt.oy) return [x, y]; x -= tilt.ox; y -= tilt.oy;
   const { U, V, N } = tilt, d = [x - EYE[0], y - EYE[1], -EYE[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], t = -dot(EYE, N) / dot(d, N), P = EYE.map((e, i) => e + d[i] * t);
   return [dot(P, U), dot(P, V)];
 }
 function proj(x, y) { // and back
-  const { U, V } = tilt, P = [0, 1, 2].map(i => U[i] * x + V[i] * y), k = EYE[2] / (EYE[2] - P[2]); return [EYE[0] + (P[0] - EYE[0]) * k, EYE[1] + (P[1] - EYE[1]) * k];
+  const { U, V } = tilt, P = [0, 1, 2].map(i => U[i] * x + V[i] * y), k = EYE[2] / (EYE[2] - P[2]); return [EYE[0] + (P[0] - EYE[0]) * k + tilt.ox, EYE[1] + (P[1] - EYE[1]) * k + tilt.oy];
 }
-const SPAN = 1.45, FINE = 400; // the distance map also covers the space around the object, for its shadow
+const SPAN = 1.45, FINE = 300; // the distance map also covers the space around the object, for its shadow
 function depthMap(o) { // signed distance to the object's edge, positive inside: gives bevels, walls and their directions
   const n = FINE * 2, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.translate(n / 2, n / 2); silhouette(g, o, n / SPAN);
   const a = g.getImageData(0, 0, n, n).data, far = 1e9, f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
@@ -1367,23 +1373,25 @@ function lit() {
   const u = {}; for (const n of ['span', 'skin', 'paint', 'dist', 'eye', 'U', 'V', 'N', 'look', 'shine', 'shade', 'edge', 'body', 'deep', 'faint', 'px', 'field', 'painted', 'round']) u[n] = gl.getUniformLocation(pr, n);
   const tex = ['skin', 'paint', 'dist'].map((n, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]); gl.uniform1i(u[n], i); return t; });
   const info = gl.getExtension('WEBGL_debug_renderer_info'), soft = info && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)); // no graphics chip: sound comes first
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); c.addEventListener('webglcontextlost', () => { gpu = null; sprite = null; c.hidden = true; kick(); }); // carry on with the flat picture
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); c.hidden = false;
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); gpu = null; sprite = null; c.hidden = true; kick(); }, { once: true }); // carry on with the flat picture
+  c.addEventListener('webglcontextrestored', () => { gpu = undefined; sprite = null; kick(); }, { once: true });
   return gpu = { c, gl, u, tex, skin: null, shape: null, key: '', at: 0, drawn: 0, pace: 16, slow: soft ? 2 : 0 };
 }
 const rgb1 = n => { const h = COL[n].slice(1), f = h.length === 3 ? [...h].map(c => c + c).join('') : h; return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16) / 255); };
 const lookNow = () => { const a = lookOf(state.material), b = lookOf(state.materialB), m = state.blend || 0; return a.map((v, i) => v + (b[i] - v) * m); };
 function render3d(b, sp, paint, faint, moving) { // draws the slab on its own canvas, right behind the one the marks are drawn on
   const { c, gl, u } = gpu, w = Math.round(b.s * SPAN), t = performance.now(), gap = t - gpu.at, quick = moving || !!paint; gpu.at = t;
-  if (quick && gap < 300 && gpu.slow < 2) { gpu.pace += (gap - gpu.pace) * 0.1; if (gpu.pace > 34) { gpu.slow++; gpu.pace = 16; } } // too slow for this computer: fewer pixels while it moves, sharp again at rest
-  const d = (devicePixelRatio || 1) * (quick ? [1, 0.6, 0.4][gpu.slow] : 1), n = Math.ceil(w * d), key = [sp.key, state.object.id, n, tilt.x, tilt.y, faint, lookNow(), play.offsetTop, b.cx, b.cy].join();
+  if (quick && gap < 120 && gpu.slow < 2) { gpu.pace += (gap - gpu.pace) * 0.05; if (gpu.pace > 34) { gpu.slow++; gpu.pace = 16; } } // too slow for this computer: fewer pixels while it moves, sharp again at rest
+  const d = (devicePixelRatio || 1) * (quick ? [1, 0.6, 0.4][gpu.slow] : 1), n = Math.ceil(w * d), key = [sp.key, state.object.id, n, w, tilt.x, tilt.y, tilt.ox, tilt.oy, faint, lookNow(), play.offsetTop, b.cx, b.cy].join();
   if (!paint && gpu.key === key || quick && gpu.slow === 2 && t - gpu.drawn < 30) return; gpu.drawn = t; gpu.key = paint ? '' : key; // nothing has changed since the last picture
   const o = state.object, up = (i, src) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
-  if (c.width !== n) { c.width = c.height = n; c.style.width = c.style.height = w + 'px'; } const place = `translate(${play.offsetLeft + b.cx - w / 2}px,${play.offsetTop + b.cy - w / 2}px)`; if (c.style.transform !== place) c.style.transform = place; gl.viewport(0, 0, n, n);
+  if (c.width !== n) c.width = c.height = n; if (c.style.width !== w + 'px') c.style.width = c.style.height = w + 'px'; const move = `translate(${play.offsetLeft + b.cx - w / 2 + tilt.ox * b.s}px,${play.offsetTop + b.cy - w / 2 + tilt.oy * b.s}px)`; if (c.style.transform !== move) c.style.transform = move; gl.viewport(0, 0, n, n);
   if (gpu.skin !== sp.key) { gpu.skin = sp.key; up(0, sp.skin); }
   if (gpu.shape !== o.id) { gpu.shape = o.id; gl.activeTexture(gl.TEXTURE2); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, FINE, FINE, 0, gl.RED, gl.FLOAT, depthMap(o)); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); }
   if (paint) up(1, paint);
   for (const k of ['U', 'V', 'N']) gl.uniform3fv(u[k], tilt[k]); gl.uniform3fv(u.eye, EYE); gl.uniform3fv(u.look, lookNow()); for (const [k, col] of [['shine', 'shine'], ['shade', 'shadow'], ['edge', 'edge']]) gl.uniform3fv(u[k], rgb1(col));
-  gl.uniform2f(u.body, o.w / 2, o.h / 2); gl.uniform1f(u.round, o.kind === 'tube' ? 1 : o.kind === 'bell' ? 2 : 0); gl.uniform1f(u.deep, DEEP * (o.kind === 'tube' || o.kind === 'bell' ? 0.5 : 1)); gl.uniform1f(u.px, 0.8 / b.s / d); gl.uniform1f(u.field, sp.w / b.s); gl.uniform1f(u.span, w / b.s); gl.uniform1f(u.faint, faint); gl.uniform1f(u.painted, paint ? 1 : 0);
+  gl.uniform2f(u.body, o.w / 2, o.h / 2); const round = roundness(o); gl.uniform1f(u.round, round); gl.uniform1f(u.deep, DEEP * (round ? 0.5 : 1)); gl.uniform1f(u.px, 0.8 / b.s / d); gl.uniform1f(u.field, sp.w / b.s); gl.uniform1f(u.span, w / b.s); gl.uniform1f(u.faint, faint); gl.uniform1f(u.painted, paint ? 1 : 0);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 // Chladni-style picture of one mode: two hues for opposite phase, sand where the object stays still.
@@ -1596,7 +1604,7 @@ function moveScrape(h, at, e) {
   if (!h.on) { h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp; if (p) startScrape(h, p.x, p.y, e); return; }
   const inst = Math.hypot(at[0] - h.lx, at[1] - h.ly) / unit() / dt / (h.act === 'bow' ? FULL_BOW : FULL_SPEED); // hand speed on screen, not object size
   h.v += (Math.min(1.2, inst) - h.v) * Math.min(1, dt / 0.025); { const q = Math.min(1, dt / 0.4); h.avg += (bowSpeed(h.v) - h.avg) * q; h.seen += (1 - h.seen) * q; } h.lx = at[0]; h.ly = at[1]; h.last = e.timeStamp;
-  if (!p) { h.v = 0; perform({ type: 'move', gid: h.gid, speed: h.act === 'bow' ? undefined : 0, press: pressure(e), lift: true }); return; } // lifted off the edge
+  h.away = !p; if (!p) { h.v = 0; perform({ type: 'move', gid: h.gid, speed: h.act === 'bow' ? undefined : 0, press: pressure(e), lift: true }); return; } // lifted off the edge
   h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, speed: h.act === 'bow' ? bowSpeed(h.v) : h.v, press: pressure(e) });
 }
 function dropDrone() { if (drone) { const d = drone; drone = null; perform({ type: 'release', gid: d.gid }); kick(); } }
@@ -1788,7 +1796,7 @@ function corner(p) {
 }
 play.addEventListener('pointerdown', e => {
   const at = [e.offsetX, e.offsetY];
-  if (tool === 'play' && e.button === 2) { play.setPointerCapture(e.pointerId); wakeAudio().catch(() => {}); rightButton(e, at); return; }
+  if (tool === 'play' && e.button === 2) { play.setPointerCapture(e.pointerId); wakeAudio().catch(() => {}); pinAt('right', at); rightButton(e, at); return; }
   if (tool === 'play' && !e.button) { press(e, at); return; }
   if (e.button || draft || scaling) return; // one pointer draws at a time
   cursor.show = false; play.setPointerCapture(e.pointerId);
@@ -1796,6 +1804,7 @@ play.addEventListener('pointerdown', e => {
   if (tool !== 'play') { draft = { id: e.pointerId, pts: [at], slop: e.pointerType === 'touch' ? 10 : 6 }; return; }
 });
 function press(e, at) { // the main button or a finger goes down in Play
+  pinAt(e.pointerId, at);
   cursor.show = false; play.setPointerCapture(e.pointerId);
   if (act === 'damp') { wakeAudio().catch(() => {}); holds.set(e.pointerId, { act: 'damp', t: e.timeStamp }); damp(e.pointerId, ...point(at)); return; }
   const p = toObject(...at), h = { ...(p || {}), act, t: e.timeStamp, last: e.timeStamp, px: at[0], py: at[1], lx: at[0], ly: at[1], slop: e.pointerType === 'touch' ? 10 : 6 }; if (!p && !DRAG.has(act)) { kick(); return; }
@@ -1811,7 +1820,7 @@ play.addEventListener('pointermove', e => {
   if (tool === 'play') {
     hover = toObject(...at); play.style.cursor = hover ? 'crosshair' : 'not-allowed';
     rightButton(e, at); if (e.pointerType === 'mouse' && e.button === 0 && (e.buttons & 1) && !holds.has(e.pointerId)) press(e, at); // left pressed while right is held
-    const h = holds.get(e.pointerId);
+    const h = holds.get(e.pointerId); if (h && (h.on || h.act === 'damp')) { if (toObject(...at) || h.act === 'damp') pinAt(e.pointerId, at); else pin = null; } else if (fingers.has('right') && !h) pinAt('right', at);
     if (h && h.act === 'auto' && (h.far = Math.hypot(at[0] - h.px, at[1] - h.py)) > h.slop) { h.act = h.bow ? 'bow' : 'scrape'; if (pair && pair.ids.includes(e.pointerId)) startPair(false); } // a drag: no strike will follow
     if (h && h.act === 'damp') { if (fingers.has(e.pointerId)) damp(e.pointerId, ...point(at)); } else if (h && DRAG.has(h.act)) moveScrape(h, at, e); else if (h && h.act === 'roll' && !h.both) moveRoll(h, at, e);
     if (h && e.pointerType === 'mouse' && !(e.buttons & 1)) release(e); // left button let go while another is held
@@ -1854,7 +1863,7 @@ play.addEventListener('keydown', e => {
     e.preventDefault(); const s = e.shiftKey ? 0.1 : 0.02, b = box(), X = play.clientWidth / 2 / b.s, Y = play.clientHeight / 2 / b.s, lim = (v, m) => Math.max(-m, Math.min(m, v));
     cursor.x = lim(cursor.x + d[0] * s, tool === 'play' ? 0.5 : X); cursor.y = lim(cursor.y + d[1] * s, tool === 'play' ? 0.5 : Y); cursor.show = true; hover = null;
     if (path) path.at = [b.cx + cursor.x * b.s, b.cy + cursor.y * b.s]; idle = 0; kick();
-    const h = holds.get('key'), on = tool === 'play' && solid(state.object, cursor.x, cursor.y); if (h && h.on && !on) perform({ type: 'move', gid: h.gid, speed: 0, press: pressure() }); else if (h && h.on) { h.x = cursor.x; h.y = cursor.y; perform({ type: 'move', gid: h.gid, x: h.x, y: h.y, speed: h.v, press: pressure() }); }
+    const h = holds.get('key'), on = tool === 'play' && solid(state.object, cursor.x, cursor.y); if (h) h.away = !on; if (h && h.on && !on) perform({ type: 'move', gid: h.gid, speed: 0, press: pressure() }); else if (h && h.on) { h.x = cursor.x; h.y = cursor.y; perform({ type: 'move', gid: h.gid, x: h.x, y: h.y, speed: h.v, press: pressure() }); }
     if (fingers.has('key')) damp('key', cursor.x, cursor.y);
   } else if (e.key === 'Enter') {
     e.preventDefault(); if (e.repeat || holds.has('key') || tool === 'scale') return; cursor.show = true;

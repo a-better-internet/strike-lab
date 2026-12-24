@@ -2,7 +2,7 @@
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
 Progress: M1 to M5 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18, 25, 33, 38 and 52, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Listening checks 9, 18, 25, 33, 38, 52 and 59, the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -260,10 +260,11 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 
 ## 6. UI
 - **The object is drawn in 3D [U, 24 December 2026]:** a slab with side walls, bevelled edges, holes with depth, one lamp, highlights that suit
-  the material and a soft shadow. Tubes and bells are shaded round. At rest its face is exactly flat to the canvas, so drawing and scaling are unaffected.
-- **It tilts as it is played [U]:** a hit tips the struck side away by about 3 degrees (quick click) to 6.5 (hardest), and a soft spring settles it
-  in about 1.5 s. A scrape, bow, roll or damping finger leans it towards the contact. Pointers follow the tilted face, so you play the point you see [P].
-- The tilt itself never enters the sound. Reduced motion keeps the lighting and stops the movement. Without WebGL the object is drawn flat [P].
+  the material and a soft shadow. Tubes and bells are shaded round until they are cut. At rest its face is exactly flat to the canvas, so drawing and scaling are unaffected.
+- **It tilts as it is played [U]:** a hit tips the struck side away by about 3 degrees (quick click) to 6.5 (hardest) near an edge, less towards the centre, and a soft spring settles it
+  in about 1.5 s. A scrape, bow, roll or damping finger leans it towards the contact. Pointers follow the tilted face, so you play the point you see,
+  and the object pivots about a held contact, so it stays under a still hand [P].
+- The tilt adds nothing to the sound: it only decides which point of the face is under the pointer. Takes store that point, so they replay exactly. Reduced motion keeps the lighting and stops the movement. Without WebGL the object is drawn flat [P].
 - Left 60%: canvas with mode shapes and strike ripples. Bottom: waveform, mode spectrum, record lane [B].
 - Right column: material strip and morph, mallet hardness, damping finger size, mode count, room [B], plus tool
   selector, pressure and roll settings [P].
@@ -352,8 +353,8 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 
 ### 3D look
 55. (A) The object shows a side wall and uneven light; at rest its face is undistorted.
-56. (A) A hit tips the struck side away, 1.5 to 5 degrees for a quick click, more for a hard hit, never past 7, and it returns exactly to rest.
-57. (A) While it is tilted, the contact stays within 2.5 px of the pointer. Drawing is always on a flat object.
+56. (A) A hit tips the struck side away, 1.5 to 5 degrees for a quick click near a corner, more for a hard hit, never past 7, and it returns exactly to rest.
+57. (A) While it is tilted, the contact stays within 2.5 px of the pointer, moving or still. Drawing is always on a flat object.
 58. (A) Reduced motion stops the tilt. Without WebGL, or if it fails, the object is drawn flat and still plays.
 59. (L) The depth, lighting and movement look right to the user.
 
