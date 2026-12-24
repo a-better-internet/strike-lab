@@ -1,8 +1,8 @@
 # Strike Lab: specification
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
-Progress: M1 to M5 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 18 (drawn shapes accepted), 25, 33 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Progress: M1 to M6 built. M6, drones, was asked for by the user on 24 December 2026. M2 was built early at the user's request, because drawing is critical to the instrument.
+Listening checks 18 (drawn shapes accepted), 25, 33, 59 (tilt accepted) and 67 (drones), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -108,7 +108,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   letting go, lifts the bow in 10 ms so the object rings on; stopping while still pressed chokes it [P].
 - A scrape already under way, once released, keeps ringing and starts its morph clock [P].
 - **The gesture is fixed at pointer down.** Releasing Shift mid-drag does not turn a bow into a scrape [P].
-- **Tool selector:** Auto, Strike, Scrape, Bow, Damp, Roll. Touch has no Shift or right button. Auto follows
+- **Tool selector:** Auto, Strike, Scrape, Bow, Damp, Roll, Drone. Touch has no Shift or right button. Auto follows
   the table [P].
 - **Pressure:** pen pressure when the device reports it. Mice report a constant 0.5, and many touch screens
   report nothing useful, so a slider sets the base pressure and holding **F** ramps it to maximum
@@ -120,6 +120,11 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - **Bow hold:** a drag stops at the canvas edge, so long drones need constant circling. A "Hold bow" toggle keeps the
   last speed and pressure going until pressed again [P, added feature].
   The slider and F still change its pressure. A new bow replaces it; Escape, stopping a recording, drawing or leaving the window ends it. A damping finger makes any bow give way [P].
+- **Drone [U, 24 December 2026]:** the Drone tool places up to 6 feedback points on the object. They all sound at once and stay until stopped, and they hear each other through the object.
+  Click to place, drag to move, click a point to remove it; Enter does the same at the cursor. Each point shows the pitch it drives and glows with its level; lines show the interaction [P].
+  - *Feedback* sets how hard the points push: louder, rougher and quicker to build. *Interaction* sets how much they affect each other: at 0% they hold steady side by side, higher up they swell, fade and take turns [P].
+  - Every other tool plays over a running drone. Escape and stopping a recording stop the sound but keep the points; drawing pauses it. A new shape keeps the points that still fit; a new shape or material restarts the sound [P].
+  - Recording while a drone runs starts the take with the drone, from its beginning. Presets keep the points and open silent. Variations move each point a little [P].
 - **Keyboard:** arrows move a strike cursor, Enter strikes (hold for force), Escape silences everything. The tool selector
   makes Enter scrape, bow, damp or roll at the cursor instead, at a set speed [P].
 - Clicks outside the shape or inside a hole make no sound; the pointer shows this [P].
@@ -188,6 +193,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 27 | The bow grips modes near one pitch most firmly: the lowest modes at normal speed, sliding up to about mode 15 when fast and light | Equal grip on all modes squeaked (5.3). This is a shaped model, not pure physics; L38 judges it | P |
 | 28 | On top of the ringing object the bow adds a tick each time the hair grabs, rosin hiss while it slides, and a slow seeded wander of speed and pressure | The user heard the first version, with Hold bow, as too pure or electronic (24 December 2026): its overtones were 17 dB or more below the note and its level never moved | U, method P |
 | 29 | The object is shaded with WebGL 2, on a canvas behind the marks | Real walls, bevels and moving highlights are not possible with 2D drawing. It is built into browsers, so nothing is added. On slow machines it draws fewer pixels while moving | P |
+| 30 | All feedback points drive one shared set of modes. Each listens round one mode, the strongest free one where it sits; singing and loud company tire it, so it rests and lets others through. The last one singing never rests | Points hear each other because the object is shared, not by a mixing trick. With plain feedback one mode wins and the drone freezes. A shaped model, not pure physics | U, method P |
 
 ## 5. Audio engine
 
@@ -237,6 +243,8 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   - Measured on a steel disc with Hold bow: 273.0 Hz throughout, under 10 cents of drift from second 2 to 10, with the level wandering about 2 dB on purpose (decision 28).
   - Paired modes can cancel under the bow and grow unnoticed by it, so energy far above the bow's speed is bled off [P].
   - Grain and hiss follow the strongest unmuted mode under the bow, fade under a damping finger, and differ a little per side for stereo [P].
+- Drone: at each sample every point reads the object's motion where it sits, through a band-pass round its mode, soft-clips it and pushes the same spot. The clip sets the level; a little seeded noise and drift keep it alive, and the clipped signal adds overtones placed left or right with the point [P].
+  - Measured on a steel disc with two points (273 and 459 Hz): levels move 2 to 4 dB at 0% interaction, and 30 dB or more at 100%, without the whole drone dying out. Six points with 96 modes cost 15% of real time.
 - Roll: the strike pulse repeated inside one voice, with seeded variation per hit [P].
 - Energy is clamped per mode, and a non-finite value resets that voice [B, detail P].
 
@@ -269,6 +277,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - Right column: material strip and morph, mallet hardness, damping finger size, mode count, room [B], plus tool
   selector, pressure and roll settings [P].
 - Roll rate and length sit in the right column. Hold bow sits beside the tool selector, over the canvas [P].
+- Start or stop, Feedback, Interaction and Clear points sit under the tool selector, only while the Drone tool is chosen or points exist [P].
 - The brief puts the material strip **both** beneath the canvas (section 3) and in the right column (section 5).
   This spec uses the right column (decision 17).
 - Every mode is a bar that glows while ringing [B]. With 96 bars each is only a few pixels wide, so hovering or
@@ -350,6 +359,16 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 37. (A) Roll hits the set rate within 5% and uses one voice. A quick right-click rolls; a long one damps.
 38. (L) Bowing a steel disc gives a stable singing tone [B]. First version rejected by the user as too pure; the second (decision 28, medium roughness) accepted by the user on 24 December 2026.
 54. (A) With Hold bow at the default setting, at least 4 of overtones 2 to 8 are within 20 dB of the note, and the level, in 0.1 s steps, wanders by 0.8 to 4 dB.
+
+### M6 Drone
+60. (A) Each point drives a mode suited to its place, and a single point holds a steady tone.
+61. (A) At 0% interaction two points stay within 8 dB; at 100% at least one swings by more than 15 dB, and the sum never falls 20 dB below its loudest second.
+62. (A) Stopping lets the object ring away, removing a point leaves the others, a damping finger quiets it, and moving a point does not click.
+63. (A) Six points at full feedback stay finite and bounded on every material, under 35% of real time.
+64. (A) Drones repeat exactly, record, export and vary like every other sound.
+65. (A) A drone is stereo with no room effect.
+66. (A) Placing, moving, removing, keyboard, touch, Escape, presets, and changes of shape and material work as in 3.3.
+67. (L) Drones sound good, and the points audibly affect each other.
 
 ### 3D look
 55. (A) The object shows a side wall and uneven light; at rest its face is undistorted.
