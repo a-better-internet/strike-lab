@@ -77,7 +77,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | Bamboo | 0.85 | 16 | 2.5e-06 | 9 | 0.43 s / 88 ms |
 | Ceramic | 1.15 | 5 | 5.0e-07 | 4 | 1.4 s / 0.39 s |
 | Ice | 0.65 | 10 | 1.5e-06 | 10 | 0.69 s / 0.15 s |
-| Stone | 0.80 | 28 | On top of the ringing object the bow adds a tick each time the hair grabs, rosin hiss while it slides, and a slow seeded wander of speed and pressure | The user heard the first version, with Hold bow, as too pure or electronic (24 December 2026): its overtones were 17 dB or more below the note and its level never moved | U, method P |
+| Stone | 0.80 | 28 | 1.5e-06 | 14 | 0.25 s / 0.11 s |
 | Rubber | 0.30 | 45 | 4.0e-05 | 8 | 0.15 s / 7 ms |
 
 ### 3.3 Play
@@ -138,7 +138,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   per-mode gains for live playing, export and variations [P].
 - A **variation re-performs the whole take** with jittered position, force and detune [B], scaled by an amount control:
   - Strikes and rolls: each hit gets its own position and force. Detune is one global shift per variation, plus a much smaller independent shift per mode.
-  - Scrapes and bows: the whole path shifts by one offset and pressure scales once. Timing and speed are unchanged.
+  - Scrapes and bows: the whole path shifts by one offset and pressure scales once. Timing and hand speed are unchanged; a bow's own small wander is redrawn.
     Scrape noise is redrawn from the seed.
   - A point pushed off the object or into a hole moves to the nearest solid point.
   - Damping and control changes replay unchanged.
@@ -186,7 +186,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 25 | Everything played passes through one gesture log format, live or not | The take is then the performance itself: measured identical to the live engine | P |
 | 26 | Variations and presets are a second page of the right column; the record lane sits in the bottom strip | Sound controls already fill the column at 1440 x 900 | P |
 | 27 | The bow grips modes near one pitch most firmly: the lowest modes at normal speed, sliding up to about mode 15 when fast and light | Equal grip on all modes squeaked (5.3). This is a shaped model, not pure physics; L38 judges it | P |
-| 28 | The bow's own stick-slip motion is mixed in quietly, like a contact mic would hear it | A single mode alone is nearly a sine; this adds its overtones | P |
+| 28 | On top of the ringing object the bow adds a tick each time the hair grabs, rosin hiss while it slides, and a slow seeded wander of speed and pressure | The user heard the first version, with Hold bow, as too pure or electronic (24 December 2026): its overtones were 17 dB or more below the note and its level never moved | U, method P |
 
 ## 5. Audio engine
 
@@ -235,6 +235,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
     chokes, from 1 to 9 it sings, above that it squeals.
   - Measured on a steel disc with Hold bow: 273.0 Hz throughout, under 10 cents of drift from second 2 to 10, with the level wandering about 2 dB on purpose (decision 28).
   - Paired modes can cancel under the bow and grow unnoticed by it, so energy far above the bow's speed is bled off [P].
+  - Grain and hiss follow the strongest unmuted mode under the bow, fade under a damping finger, and differ a little per side for stereo [P].
 - Roll: the strike pulse repeated inside one voice, with seeded variation per hit [P].
 - Energy is clamped per mode, and a non-finite value resets that voice [B, detail P].
 
@@ -336,12 +337,12 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 
 ### M5 Bow
 34. (A) Bowing a steel disc for 10 s across the full speed and pressure range never blows up or produces a non-finite value.
-35. (A) At the default setting, with Hold bow and with an uneven hand-like drag, the loudest partial is one of the 5 lowest modes. With Hold bow it stays within 10 cents and level within 3 dB from second 2 to second 10.
+35. (A) At the default setting, with Hold bow and with an uneven hand-like drag, the loudest partial is one of the 5 lowest modes. With Hold bow it stays within 10 cents, and its level, averaged over each second, within 3 dB from second 2 to second 10.
 36. (A) Three regimes exist: *sings* (loudest partial is one of the 5 lowest modes), *squeals* (loudest is mode 10 or higher)
     and *chokes* (no partial sustains within 20 dB of the singing level).
 37. (A) Roll hits the set rate within 5% and uses one voice. A quick right-click rolls; a long one damps.
 38. (L) Bowing a steel disc gives a stable singing tone [B]. First version rejected by the user as too pure; second version awaits listening.
-54. (A) With Hold bow at the default setting, at least 4 of overtones 2 to 8 are within 20 dB of the note, and the level wanders by 0.8 to 4 dB.
+54. (A) With Hold bow at the default setting, at least 4 of overtones 2 to 8 are within 20 dB of the note, and the level, in 0.1 s steps, wanders by 0.8 to 4 dB.
 
 ### Every milestone
 39. (A) Every control works by keyboard, with a visible focus ring, label and at least 4.5:1 text contrast.

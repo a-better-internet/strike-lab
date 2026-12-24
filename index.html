@@ -255,7 +255,7 @@ class Voice {
     this.bow = e.type === 'bow'; this.roll = e.type === 'roll'; this.held = e.type !== 'strike'; this.scrape = this.bow || e.type === 'scrape'; this.lag = this.bow ? 0.05 : 0.014; this.fine = true;
     this.gap = e.gap || 0; this.burst = Math.max(1, Math.round(e.burst / e.gap)) || 0; this.hits = 0; this.due = 0; this.hitPos = this.hitLen = 0; this.hitAmp = 0; this.alts = e.alts || null; this.fast = 0; this.lift = this.liftT = 1; this.loss = this.hl = this.hm = this.hr = this.hs = 0; this.alt = null; this.ups = e.ups || 0; this.speedT = this.speed = 0; this.pressT = this.press = e.press || 0; this.keep = !!e.keep; this.still = 0;
     this.rng = (e.seed | 0) || 1; this.y1 = this.y2 = this.z = this.dc = 0; this.noise = e.noise || 0; this.grit = e.grit || 0;
-    this.rosin = e.rosin || 0; this.sway = this.swayT = this.lean = this.leanT = this.shake = this.turn = 0; this.even = 1; this.gn = this.env = this.gl = this.gr = this.al = this.ar = this.xl = this.xr = this.gm = this.nl = this.nr = this.hl1 = this.hr1 = 0;
+    this.rosin = e.rosin || 0; this.sway = this.swayT = this.lean = this.leanT = this.shake = this.turn = 0; this.even = 1; this.gn = this.env = this.gl = this.gr = this.xl = this.xr = this.gm = this.nl = this.nr = this.hl1 = this.hr1 = 0;
   }
   rnd() { let x = this.rng; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.rng = x; return (x >>> 0) / 4294967296; }
 }
@@ -371,14 +371,14 @@ class Bank extends AudioWorkletProcessor {
     const even0 = v.even, even1 = v.even = 1 + v.rosin * (0.13 * v.sway + 0.12 * v.shake), rough = v.rosin;
     const s1 = v.speed, stick = BOW_LEVEL * (0.04 + 0.12 * v.press) * (1 + 0.2 * rough * v.lean), z = s1 * BOW_LEVEL / stick, n = v.n, k = 1 / sampleRate, L = this.L, R = this.R, W = this.W;
     let q = Math.min(1, Math.max(0, (z - 9) / 6)), low = v.l0[v.idx[0]], high = Math.min(low + 2.2, v.l0[v.idx[Math.min(n - 1, 14)]]); q = q * q * (3 - 2 * q);
-    const at = low + (high - low) * q; let big = 1e-12, loss = 0, lead = v.idx[0];
-    for (let j = 0; j < n; j++) { const i = v.idx[j], r = Math.exp(v.l0[i] - at); W[j] = v.tg[i] * 2 / (r + 1 / r); const p = W[j] * W[j]; if (p > big) { big = p; loss = v.sig[i]; lead = i; } }
-    if (v.fine) { v.loss = loss; v.hl = v.lr[lead]; v.hm = v.li[lead]; v.hr = v.rr[lead]; v.hs = v.ri[lead]; } v.loss += (loss - v.loss) * near;
+    const at = low + (high - low) * q; let big = 1e-12, loss = 0, lead = v.idx[0], loud = 0, ear = lead; // lead: the mode gripped most; ear: the strongest one not muted, which colours the hair's own sound
+    for (let j = 0; j < n; j++) { const i = v.idx[j], r = Math.exp(v.l0[i] - at); W[j] = v.tg[i] * 2 / (r + 1 / r); const p = W[j] * W[j]; if (p > big) { big = p; loss = v.sig[i]; lead = i; } const a = p * v.mu[v.k[i]]; if (a > loud) { loud = a; ear = i; } }
+    if (v.fine) { v.loss = loss; v.hl = v.lr[ear]; v.hm = v.li[ear]; v.hr = v.rr[ear]; v.hs = v.ri[ear]; } v.loss += (loss - v.loss) * near;
     const norm = 1 / Math.sqrt(big), touch = !this.dampAny ? 0 : v.model === this.dampModel ? this.damp[v.k[lead]] : this.dampMean, // the bow gives way under a damping finger
       pull = 7 / (1 + touch / 6) * (30 + 3.5 * v.loss) * (0.6 + 1.1 * v.press) * k; let sum = 0;
     for (let j = 0; j < n; j++) { W[j] *= norm; const i = v.idx[j]; if (v.fine) v.bc[i] = W[j]; sum += v.bc[i] * v.bc[i]; }
     const up = 1 / (0.01 * sampleRate); // a lifted bow leaves the object in 10 ms, so it rings instead of being choked
-    v.fine = false; const slew = near / N, tone = 1 - Math.exp(-TAU * (2500 + 3500 * v.press) / sampleRate), thin = 1 - Math.exp(-2.5 * Math.exp(v.l0[lead]) * TAU / sampleRate), e0 = v.env; let sumE = 0;
+    v.fine = false; const slew = near / N, hush = 1 / (1 + touch / 3), tone = 1 - Math.exp(-TAU * (2500 + 3500 * v.press) / sampleRate), thin = 1 - Math.exp(-2.5 * Math.exp(v.l0[lead]) * TAU / sampleRate), e0 = v.env; let sumE = 0;
     // Paired modes can cancel under the bow and grow unheard by it, so energy well above the bow's own speed is bled off.
     v.fast = Math.max(s1 * BOW_LEVEL, (v.fast || 0) * (1 - N / sampleRate)); for (let j = 0; j < n; j++) { const m = v.idx[j]; sumE += v.re[m] * v.re[m] + v.im[m] * v.im[m]; }
     v.env += (Math.sqrt(sumE / (1 + 6 * sumE)) - v.env) * near;
@@ -394,12 +394,12 @@ class Bank extends AudioWorkletProcessor {
       for (let it = 0; it < 4; it++) { const t = e / stick, d = 1 + t * t; e -= (e + B * 2 * t / d - want) / Math.max(0.25, 1 + B * 2 * (1 - t * t) / (d * d * stick)); e = want > 0 ? Math.min(want, Math.max(0, e)) : Math.max(want, Math.min(0, e)); }
       const t = e / stick, J = -push * 2 * t / (1 + t * t);
       v.dc += 0.01 * (t / (1 + t * t) - v.dc); const hair = v.lift * 0.5 * vb * (t / (1 + t * t) - v.dc); v.lift = Math.max(0, Math.min(1, v.lift + (v.liftT ? up : -up))); 
-      v.hl += (v.lr[lead] - v.hl) * slew; v.hm += (v.li[lead] - v.hm) * slew; v.hr += (v.rr[lead] - v.hr) * slew; v.hs += (v.ri[lead] - v.hs) * slew;
+      v.hl += (v.lr[ear] - v.hl) * slew; v.hm += (v.li[ear] - v.hm) * slew; v.hr += (v.rr[ear] - v.hr) * slew; v.hs += (v.ri[ear] - v.hs) * slew;
       let l = hair * (v.hl - 0.3 * v.hm), r = hair * (v.hr - 0.3 * v.hs); // the contact mic also hears the hair stick and slip
       // Grain: the hair grabs once per cycle, a sharp tick rich in overtones. Hiss: rosin noise while it slides. Each side hears them a little differently.
       const grab = 1 / (1 + t * t), hit = grab * grab; v.gm += thin * (hit - v.gm); const h1 = hit - v.gm; v.gn += thin * (h1 - v.gn); const tick = h1 - v.gn, amp = v.lift * vb * rough, ring = v.lift * rough * GRAIN * (e0 + (v.env - e0) * t0); // without its fundamental, which the object already sings
-      v.gl += tone * (tick - v.gl); v.gr += tone * (tick - v.gr); const al = -0.75 * v.gl + v.xl; v.xl = v.gl + 0.75 * al; const ar = 0.2 * v.gr + v.xr; v.xr = v.gr - 0.2 * ar;
-      const a0 = v.rnd() - 0.5, b0 = v.rnd() - 0.5, slide = amp * HISS * (1 - 0.85 * grab) * (0.5 + v.press); v.nl += 0.45 * (a0 + 0.5 * b0 - v.nl); v.nr += 0.45 * (a0 - 0.5 * b0 - v.nr); v.hl1 += 0.12 * (v.nl - v.hl1); v.hr1 += 0.12 * (v.nr - v.hr1);
+      v.gl += tone * (tick - v.gl); v.gr += tone * (tick - v.gr); const al = -0.5 * v.gl + v.xl; v.xl = v.gl + 0.5 * al; const ar = 0.1 * v.gr + v.xr; v.xr = v.gr - 0.1 * ar;
+      const a0 = v.rnd() - 0.5, b0 = v.rnd() - 0.5, slide = amp * hush * HISS * (1 - 0.85 * grab) * (0.5 + v.press); v.nl += 0.45 * (a0 + 0.5 * b0 - v.nl); v.nr += 0.45 * (a0 - 0.5 * b0 - v.nr); v.hl1 += 0.12 * (v.nl - v.hl1); v.hr1 += 0.12 * (v.nr - v.hr1);
       const gl = Math.hypot(v.hl, v.hm), gr = Math.hypot(v.hr, v.hs); l += gl * (ring * al + slide * (v.nl - v.hl1)); r += gr * (ring * ar + slide * (v.nr - v.hr1));
       for (let j = 0; j < n; j++) {
         const m = v.idx[j], mu = v.mu[v.k[m]]; v.g[m] += (v.tg[m] - v.g[m]) * slew; const x = v.re[m] += v.bc[m] * J + v.g[m] * v.lift * F[i], y = v.im[m];
@@ -409,6 +409,7 @@ class Bank extends AudioWorkletProcessor {
       L[i] += h * l; R[i] += h * r;
     }
     let bad = false; for (let j = 0; j < n; j++) { const m = v.idx[j], e = v.re[m] * v.re[m] + v.im[m] * v.im[m]; if (!(e < 1e6)) bad = true; if (e > v.top) v.top = e; v.pc[m] = v.c[m]; v.ps[m] = v.s[m]; }
+    if (!(Math.abs(v.gl) + Math.abs(v.gr) + Math.abs(v.nl) + Math.abs(v.nr) < 1e6)) bad = true;
     if (!v.held && !v.lift) v.speed = v.speedT = v.y1 = v.y2 = v.z = 0;
     return bad;
   }
