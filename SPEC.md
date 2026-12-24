@@ -356,7 +356,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 56. (A) A hit tips the struck side away, 1.5 to 5 degrees for a quick click near a corner, more for a hard hit, never past 7, and it returns exactly to rest.
 57. (A) While it is tilted, the contact stays within 2.5 px of the pointer, moving or still. Drawing is always on a flat object.
 58. (A) Reduced motion stops the tilt. Without WebGL, or if it fails, the object is drawn flat and still plays.
-59. (L) The depth, lighting and movement look right to the user.
+59. (L) The depth, lighting and movement look right to the user. The amount of tilt was accepted by the user on 24 December 2026; depth and lighting have drawn no comment yet.
 
 ### Every milestone
 39. (A) Every control works by keyboard, with a visible focus ring, label and at least 4.5:1 text contrast.
