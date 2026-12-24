@@ -160,7 +160,7 @@ input:disabled{opacity:.45}
   </div>
   <canvas id="body" aria-hidden="true"></canvas>
   <canvas id="play" tabindex="0" role="application"
-    aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape, bow, damp or roll, or press it to place a drone point, when that gesture is chosen. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
+    aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape, bow, damp or roll, or press it to place or remove a drone point, when that gesture is chosen. Shift and an arrow key move the drone point under the cursor. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
   <p class="keys">Keys: arrows, Enter, F to press harder, R to record, Escape to silence</p>
 </main>
 <aside id="side" aria-label="Sound controls">
@@ -251,7 +251,7 @@ class Voice {
     this.g = a(); this.lr = a(); this.li = a(); this.rr = a(); this.ri = a();        // now
     this.tg = a(); this.tlr = a(); this.tli = a(); this.trr = a(); this.tri = a();   // where they are heading
     this.mu = a().fill(1); this.bc = a();                                           // mutes; how firmly the bow holds each mode
-    this.pts = Array.from({ length: POINTS }, () => ({ b: a(), t: a(), live: false, k: -1, f: 0, fT: 0, lv: 0, lvT: 0, x: 0, xT: 0, z1: 0, z2: 0, s: 0, u: 0, y: 0, own: 0, near: 0, tired: 0, rest: 0, will: 1, sway: 0, swayT: 0, turn: 0, h1: 0, h2: 0, g1: 0, h: 0, gain: 0, edge: 0, a: 0, q: 0, d: 0, pl: 0, pr: 0 }));
+    this.pts = Array.from({ length: POINTS }, () => ({ b: a(), t: a(), live: false, k: -1, f: 0, fT: 0, lv: 0, lvT: 0, x: 0, xT: 0, z1: 0, z2: 0, s: 0, u: 0, y: 0, own: 0, near: 0, tired: 0, rest: 0, will: 1, sway: 0, swayT: 0, turn: 0, h1: 0, h2: 0, g1: 0, h: 0, gain: 0, edge: 0, a: 0, q: 0, d: 0, pl: 0, pr: 0, mu: 1, muT: 1 }));
     this.k = new Int32Array(MAXM); this.idx = new Int32Array(MAXM);
     this.on = false; this.n = 0; this.held = false; this.fade = -1; this.energy = 0; this.moving = 0;
   }
@@ -262,7 +262,7 @@ class Voice {
     this.amountT = e.gain; this.mixT = e.mix; if (first) { this.amount = e.gain; this.mix = e.mix; }
     for (let i = 0; i < POINTS; i++) {
       const p = this.pts[i], q = e.pts[i];
-      if (first) { p.b.fill(0); p.live = false; p.lv = p.z1 = p.z2 = p.s = p.u = p.y = p.own = p.near = p.tired = p.rest = p.sway = p.swayT = p.turn = p.h1 = p.h2 = p.g1 = p.gain = p.edge = 0; p.will = 1; }
+      if (first) { p.b.fill(0); p.live = false; p.lv = p.z1 = p.z2 = p.s = p.u = p.y = p.own = p.near = p.tired = p.rest = p.sway = p.swayT = p.turn = p.h1 = p.h2 = p.g1 = p.gain = p.edge = 0; p.will = p.mu = 1; }
       p.lvT = q ? 1 : 0; if (!q) continue;
       p.t.fill(0); p.t.set(q.b); p.k = q.k; p.xT = q.x; if (!p.live) { p.b.set(p.t); p.f = 0; p.x = q.x; p.kick = 1; } p.live = true;
     }
@@ -453,7 +453,7 @@ class Bank extends AudioWorkletProcessor {
       const sig = v.sig[p.k], grow = 5 + 13 * v.amount; p.will += (Math.exp(0.35 * p.sway) * (p.rest ? 1 - 1.35 * mix : 1) - p.will) * dt / 0.3; const vigour = p.will;
       p.edge = each * 0.785 * sig / (sig + grow) + 1e-6; const g1 = 2 * (sig + grow) * vigour * p.lv * v.lift / sampleRate; p.d = (g1 - p.gain) / N;
       const w = Math.tan(Math.PI * Math.min(0.4, p.f * (1 + 0.004 * p.sway) / sampleRate)); p.q = 1 / (10 * (1 - mix) + 1.1); p.g1 = w; p.a = 1 / (1 + w * (w + p.q));
-      const pan = Math.max(-1, Math.min(1, p.x * 2.4)); p.pl = Math.sqrt((1 - 0.8 * pan) / 2); p.pr = Math.sqrt((1 + 0.8 * pan) / 2);
+      p.muT = v.mu[v.k[p.k]]; const pan = Math.max(-1, Math.min(1, p.x * 2.4)); p.pl = Math.sqrt((1 - 0.8 * pan) / 2); p.pr = Math.sqrt((1 + 0.8 * pan) / 2);
       if (p.kick) { p.kick = 0; for (let j = 0; j < n; j++) re[idx[j]] += p.b[idx[j]] * each * 0.03; } // something to start from
     }
     for (let j = 0; j < n; j++) { const m = idx[j]; sumE += re[m] * re[m] + im[m] * im[m]; }
@@ -470,7 +470,7 @@ class Bank extends AudioWorkletProcessor {
         const h = p.a * (s - p.z2 - (p.g1 + p.q) * p.z1), bp = p.g1 * h + p.z1, lp = p.g1 * bp + p.z2; p.z1 = p.g1 * h + bp; p.z2 = p.g1 * bp + lp; // band-pass, no shift at its centre
         const u = bp * p.q, rest = s - u; p.own += 0.0004 * (Math.abs(u) * 1.57 - p.own); p.near += 0.0004 * (Math.abs(rest) * 1.57 - p.near); p.gain += p.d;
         const z = (u + 0.25 * mix * rest) / p.edge + hiss * (v.rnd() - 0.5), y = z / (1 + Math.abs(z)); p.s = p.gain * p.edge * 1.3 * y;
-        p.h1 += 0.5 * (y - p.h1); p.h2 += 0.035 * (p.h1 - p.h2); const buzz = grit * p.lv * Math.min(1, p.own / each) * each * 0.5 * (p.h1 - p.h2); l += p.pl * buzz; r += p.pr * buzz; // the contact itself: overtones and hiss
+        p.h1 += 0.5 * (y - p.h1); p.h2 += 0.035 * (p.h1 - p.h2); p.mu += (p.muT - p.mu) * slew; const buzz = p.mu * grit * p.lv * Math.min(1, p.own / each) * each * 0.5 * (p.h1 - p.h2); l += p.pl * buzz; r += p.pr * buzz; // the contact itself: overtones and hiss
       }
       for (let q = 0; q < POINTS; q++) { const p = P[q]; if (p.live) { const b = p.b, f = p.s; for (let j = 0; j < n; j++) { const m = idx[j]; re[m] += b[m] * f; } } }
       L[i] += v.fade >= 0 ? l * Math.max(0, v.fade - i) / this.fadeLen : l; R[i] += v.fade >= 0 ? r * Math.max(0, v.fade - i) / this.fadeLen : r;
@@ -1050,13 +1050,13 @@ function scrapeEvent(st, x, y, press, seed, at = 0, keep = false) {
 }
 // The bow shares the scrape's contact and adds a breath of its noise.
 function bowEvent(st, x, y, press, seed, at = 0, keep = false, rosin = 1) { const e = scrapeEvent(st, x, y, press, 'bow' + seed, at, keep); return { ...e, type: 'bow', noise: e.noise * 0.06 * (1 + 2 * rosin), grit: 0, rosin }; }
-// Feedback points: each takes the mode that is strongest where it sits, favouring low ones and ones no earlier point has taken.
+// Feedback points: each keeps the mode in p.m if it has one. Otherwise it takes the mode that is strongest where it sits, favouring low ones and ones no other point has.
 function feedPoints(st, ms, pts) {
-  const model = modelOf(st), taken = new Map(), n = Math.min(ms.length, 28);
-  return pts.map(p => {
-    if (!p) return null; const b = Float64Array.from(ms, m => model.shape(m.k, p.x, p.y)); let k = 0, best = -1;
-    for (let i = 0; i < n; i++) { if (ms[i].air) continue; const o = Math.log2(ms[i].f / ms[0].f), w = Math.abs(b[i]) / (1 + 0.25 * o * o) * Math.pow(0.35, taken.get(i) || 0); if (w > best) { best = w; k = i; } }
-    taken.set(k, (taken.get(k) || 0) + 1); const size = Math.max(Math.abs(b[k]), 1e-3); for (let i = 0; i < b.length; i++) b[i] = Math.max(-1.5, Math.min(1.5, b[i] / size)) / (1 + Math.pow(ms[i].f / 6000, 2)); return { k, b, x: p.x, f: ms[k].f };
+  const model = modelOf(st), taken = new Map(), n = Math.min(ms.length, 28), take = k => taken.set(k, (taken.get(k) || 0) + 1), kept = pts.map(p => p && Number.isInteger(p.m) ? ms.findIndex(m => m.k === p.m) : -1); for (const k of kept) if (k >= 0) take(k);
+  return pts.map((p, at) => {
+    if (!p || !n) return null; const b = Float64Array.from(ms, m => model.shape(m.k, p.x, p.y)); let k = Math.max(0, kept[at]), best = -1;
+    if (kept[at] < 0) { for (let i = 0; i < n; i++) { if (ms[i].air) continue; const o = Math.log2(ms[i].f / ms[0].f), w = Math.abs(b[i]) / (1 + 0.25 * o * o) * Math.pow(0.35, taken.get(i) || 0); if (w > best) { best = w; k = i; } } take(k); }
+    let most = 0; for (let i = 0; i < n; i++) most = Math.max(most, Math.abs(b[i])); const size = Math.max(Math.abs(b[k]), 0.2 * most, 1e-3); for (let i = 0; i < b.length; i++) b[i] = Math.max(-1.5, Math.min(1.5, b[i] / size)) / (1 + Math.pow(ms[i].f / 6000, 2)); return { k, b, x: p.x, f: ms[k].f };
   });
 }
 function feedEvent(st, pts, gain, mix, seed, at = 0) {
@@ -1235,7 +1235,7 @@ function vary(log, seed, index, amount) {
     if (n.type === 'strike') { const x = n.x + u() * j.place, y = n.y + u() * j.place, d = u() * j.force; return { ...n, ...nearestSolid(n.st.object, x, y), force: n.force + d / 24, st: st(n.st) }; }
     if (n.type === 'feed' || n.type === 'points') { // each point sits a little elsewhere, and stays there
       if (n.type === 'feed') paths.set(n.gid, { o: n.st.object, off: Array.from({ length: MAX_POINTS }, () => [u() * j.place, u() * j.place]) });
-      const q = paths.get(n.gid), m = { ...n, pts: n.pts.map((p, i) => p && nearestSolid(q.o, p.x + q.off[i][0], p.y + q.off[i][1])) }; if (n.type === 'feed') { m.st = st(n.st); if (amount > 0) m.seed = `${n.seed}/${seed}/${index}`; } return m;
+      const q = paths.get(n.gid), m = { ...n, pts: n.pts.map((p, i) => p && { ...p, ...nearestSolid(q.o, p.x + q.off[i][0], p.y + q.off[i][1]) }) }; if (n.type === 'feed') { m.st = st(n.st); if (amount > 0) m.seed = `${n.seed}/${seed}/${index}`; } return m;
     }
     if (GESTURES.has(n.type)) paths.set(n.gid, { roll: n.type === 'roll', dx: u() * j.place, dy: u() * j.place, press: Math.pow(10, u() * j.force / 20), o: n.st.object });
     const p = paths.get(n.gid); if (!p || (!GESTURES.has(n.type) && n.type !== 'move')) return n;
@@ -1702,23 +1702,28 @@ function moveScrape(h, at, e) {
   h.x = p.x; h.y = p.y; h.trail.push({ ...p, t: performance.now(), v: h.v }); perform({ type: 'move', gid: h.gid, x: p.x, y: p.y, speed: h.act === 'bow' ? bowSpeed(h.v) : h.v, press: pressure(e) });
 }
 // ---- drones: feedback points on the object. They stay while you use the other tools
-const feed = { pts: Array(MAX_POINTS).fill(null), on: false, gid: 0, key: '', info: [], gain: 0.4, mix: 0.6, timer: 0 };
+const feed = { pts: Array(MAX_POINTS).fill(null), on: false, gid: 0, key: '', info: [], gain: 0.4, mix: 0.6, timer: 0, id: '', model: null, next: null };
 const feedKey = () => [idOf(state), state.material, state.blend, state.materialB, state.size, state.count, state.width, state.morph, state.delay, state.time].join();
+const stale = () => feed.key !== feedKey() || feed.model !== state.model;
 function syncFeed() { // makes the sound match the points
-  const any = feed.pts.some(Boolean), want = feed.on && any && tool === 'play' && !working && rec.mode !== 'busy'; clearTimeout(feed.timer);
-  if (!working) feed.info = feedPoints(state, modes, feed.pts);
+  const any = feed.pts.some(Boolean), want = feed.on && any && tool === 'play' && rec.mode !== 'busy';
+  if (!working) { feed.info = feedPoints(state, modes, feed.pts); feed.pts.forEach((p, i) => { if (p) p.m = feed.info[i] ? modes[feed.info[i].k].k : undefined; }); }
   $('feedon').disabled = $('feedclear').disabled = !any; $('feedon').textContent = feed.on && any ? 'Stop drone' : 'Start drone'; $('feedon').classList.toggle('live', feed.on && any); $('feedbar').hidden = tool !== 'play' || (act !== 'feed' && !any); kick();
   if (!want) { if (feed.gid) { perform({ type: 'release', gid: feed.gid }); feed.gid = 0; } return; }
+  if (working && !feed.gid || !modes.length) return; // it starts once the object is ready
+  if (feed.gid && !working && stale()) { perform({ type: 'release', gid: feed.gid }); feed.gid = 0; }
   if (!audio.bank) { wakeAudio().then(syncFeed, () => {}); return; }
   const n = { pts: feed.pts.map(p => p && { ...p }), gain: feed.gain, mix: feed.mix };
-  if (!feed.gid) { feed.gid = ++gestures; feed.key = feedKey(); perform({ type: 'feed', st: { ...state }, gid: feed.gid, seed: feed.gid, ...n }); } else perform({ type: 'points', gid: feed.gid, ...n });
+  if (!feed.gid) { feed.gid = ++gestures; feed.key = feedKey(); feed.model = state.model; perform({ type: 'feed', st: { ...state }, gid: feed.gid, seed: feed.gid, ...n }); } else perform({ type: 'points', gid: feed.gid, ...n });
   audio.active = 1; idle = 0;
 }
 function restFeed() { feed.on = false; syncFeed(); } // stops the sound, keeps the points
 function redoFeed() { if (feed.gid) { perform({ type: 'release', gid: feed.gid }); feed.gid = 0; } syncFeed(); }
 function checkFeed() { // the object or its material may have changed
-  if (working) return; for (let i = 0; i < MAX_POINTS; i++) if (feed.pts[i] && !solid(state.object, feed.pts[i].x, feed.pts[i].y)) feed.pts[i] = null;
-  if (feed.gid && feed.key !== feedKey()) { clearTimeout(feed.timer); feed.timer = setTimeout(redoFeed, 150); } else if (!feed.gid) syncFeed();
+  if (working) return; const next = feed.next; feed.next = null;
+  if (next && next.o === state.object) feed.pts = next.pts; else if (feed.id !== idOf(state)) feed.pts = feed.pts.map(p => p && { x: p.x, y: p.y }); // another object: choose modes again
+  feed.id = idOf(state); for (let i = 0; i < MAX_POINTS; i++) if (feed.pts[i] && !solid(state.object, feed.pts[i].x, feed.pts[i].y)) feed.pts[i] = null;
+  if (feed.gid && stale()) { clearTimeout(feed.timer); feed.timer = setTimeout(redoFeed, 150); } else if (!feed.gid) syncFeed();
 }
 const feedAt = (x, y, reach) => { let b = -1, d = reach / box().s; feed.pts.forEach((p, i) => { const q = p && Math.hypot(p.x - x, p.y - y); if (p && q < d) { d = q; b = i; } }); return b; };
 function addPoint(x, y) { // returns its place in the list, or -1
@@ -1988,7 +1993,9 @@ play.addEventListener('keydown', e => {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (d && tool === 'scale') { e.preventDefault(); const from = snapshot(); setSize(state.size * Math.pow(2, (d[0] - d[1]) / 12)); if (!e.repeat && from.size !== state.size) remember(from); refresh(); }
   else if (d) {
-    e.preventDefault(); const s = e.shiftKey ? 0.1 : 0.02, b = box(), X = play.clientWidth / 2 / b.s, Y = play.clientHeight / 2 / b.s, lim = (v, m) => Math.max(-m, Math.min(m, v));
+    e.preventDefault(); const held = tool === 'play' && act === 'feed' && e.shiftKey ? feedAt(cursor.x, cursor.y, 16) : -1;
+    if (held >= 0) { const x = cursor.x + d[0] * 0.02, y = cursor.y + d[1] * 0.02; if (solid(state.object, x, y)) { cursor.x = x; cursor.y = y; cursor.show = true; movePoint(held, x, y); tellPoint(held); } return; }
+    const s = e.shiftKey ? 0.1 : 0.02, b = box(), X = play.clientWidth / 2 / b.s, Y = play.clientHeight / 2 / b.s, lim = (v, m) => Math.max(-m, Math.min(m, v));
     cursor.x = lim(cursor.x + d[0] * s, tool === 'play' ? 0.5 : X); cursor.y = lim(cursor.y + d[1] * s, tool === 'play' ? 0.5 : Y); cursor.show = true; hover = null;
     if (path) path.at = [b.cx + cursor.x * b.s, b.cy + cursor.y * b.s]; idle = 0; kick();
     const h = holds.get('key'), on = tool === 'play' && solid(state.object, cursor.x, cursor.y); if (h) h.away = !on; if (h && h.on && !on) perform({ type: 'move', gid: h.gid, speed: 0, press: pressure() }); else if (h && h.on) { h.x = cursor.x; h.y = cursor.y; perform({ type: 'move', gid: h.gid, x: h.x, y: h.y, speed: h.v, press: pressure() }); }
@@ -2154,11 +2161,12 @@ function loadPreset(p) {
     let r = makeObject(p.kind, p.outline, []); for (let i = 1; i <= p.holes.length && r.object; i++) r = makeObject(p.kind, p.outline, p.holes.slice(0, i), r.object); o = r.object; if (!o) throw 0;
   } catch { $('prestat').textContent = `${p.name} is damaged and could not be opened.`; return; }
   remember(); if (tool !== 'play') setTool('play'); letGo();
-  feed.on = false; const at = Array.isArray(p.points) ? p.points : []; feed.pts = Array.from({ length: MAX_POINTS }, (_, i) => at[i] && Number.isFinite(at[i].x) && Number.isFinite(at[i].y) ? { x: at[i].x, y: at[i].y } : null); syncFeed(); // points come back silent
+  restFeed(); // points come back silent
   for (const id of SAVED) if (p.sliders && p.sliders[id] !== undefined) $(id).value = p.sliders[id];
   Object.assign(state, { material: p.material, materialB: p.materialB, morph: !!p.morph, plate: p.plate !== false, fine: !!p.fine }); $('matB').value = p.materialB; $('morph').checked = state.morph; $('delay').disabled = $('time').disabled = !state.morph;
   pickRadio('material', p.material); pickRadio('surface', state.plate ? 'plate' : 'membrane'); pickRadio('grid', state.fine ? 'fine' : 'standard'); pickRadio('room', p.room); setRoomTo(p.room); readSliders(); // while the old object is still in place, so its ringing sound keeps its mutes
   setSize(+p.size || 1);
+  const at = Array.isArray(p.points) ? p.points : []; feed.next = { o, pts: Array.from({ length: MAX_POINTS }, (_, i) => at[i] && Number.isFinite(at[i].x) && Number.isFinite(at[i].y) ? { x: at[i].x, y: at[i].y, m: at[i].m } : null) }; // placed once their object is ready
   const set = a => new Set((Array.isArray(a) ? a : []).filter(Number.isInteger)); o.mutes = { [`${o.id} ${state.plate}`]: { mute: set(p.mute), solo: set(p.solo) } }; useObject(o);
   $('prestat').textContent = `Opened ${p.name}.`;
 }

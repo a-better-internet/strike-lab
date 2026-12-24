@@ -121,9 +121,9 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   last speed and pressure going until pressed again [P, added feature].
   The slider and F still change its pressure. A new bow replaces it; Escape, stopping a recording, drawing or leaving the window ends it. A damping finger makes any bow give way [P].
 - **Drone [U, 24 December 2026]:** the Drone tool places up to 6 feedback points on the object. They all sound at once and stay until stopped, and they hear each other through the object.
-  Click to place, drag to move, click a point to remove it; Enter does the same at the cursor. Each point shows the pitch it drives and glows with its level; lines show the interaction [P].
+  Click to place, drag to move, click a point to remove it; at the cursor, Enter places or removes and Shift + arrows move. Each point shows the pitch it drives and glows with its level. It keeps that pitch until it is moved or the object changes; lines show the interaction [P].
   - *Feedback* sets how hard the points push: louder, rougher and quicker to build. *Interaction* sets how much they affect each other: at 0% they hold steady side by side, higher up they swell, fade and take turns [P].
-  - Every other tool plays over a running drone. Escape and stopping a recording stop the sound but keep the points; drawing pauses it. A new shape keeps the points that still fit; a new shape or material restarts the sound [P].
+  - Every other tool plays over a running drone. Escape, stopping a recording and playing a take or variation stop the sound but keep the points; drawing pauses it. A new shape keeps the points that still fit; a new shape or material restarts the sound [P].
   - Recording while a drone runs starts the take with the drone, from its beginning. Presets keep the points and open silent. Variations move each point a little [P].
 - **Keyboard:** arrows move a strike cursor, Enter strikes (hold for force), Escape silences everything. The tool selector
   makes Enter scrape, bow, damp or roll at the cursor instead, at a set speed [P].
@@ -244,7 +244,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   - Paired modes can cancel under the bow and grow unnoticed by it, so energy far above the bow's speed is bled off [P].
   - Grain and hiss follow the strongest unmuted mode under the bow, fade under a damping finger, and differ a little per side for stereo [P].
 - Drone: at each sample every point reads the object's motion where it sits, through a band-pass round its mode, soft-clips it and pushes the same spot. The clip sets the level; a little seeded noise and drift keep it alive, and the clipped signal adds overtones placed left or right with the point [P].
-  - Measured on a steel disc with two points (273 and 459 Hz): levels move 2 to 4 dB at 0% interaction, and 30 dB or more at 100%, without the whole drone dying out. Six points with 96 modes cost 15% of real time.
+  - Measured on a steel disc with two points (273 and 459 Hz): levels move 2 to 4 dB at 0% interaction, and 30 dB or more at 100%, without the whole drone dying out. Six points with 96 modes cost about 15 to 18% of real time.
 - Roll: the strike pulse repeated inside one voice, with seeded variation per hit [P].
 - Energy is clamped per mode, and a non-finite value resets that voice [B, detail P].
 
@@ -363,7 +363,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 ### M6 Drone
 60. (A) Each point drives a mode suited to its place, and a single point holds a steady tone.
 61. (A) At 0% interaction two points stay within 8 dB; at 100% at least one swings by more than 15 dB, and the sum never falls 20 dB below its loudest second.
-62. (A) Stopping lets the object ring away, removing a point leaves the others, a damping finger quiets it, and moving a point does not click.
+62. (A) Muting a point's mode silences it. Stopping lets the object ring away, removing a point leaves the others, a damping finger quiets it, and moving a point does not click.
 63. (A) Six points at full feedback stay finite and bounded on every material, under 35% of real time.
 64. (A) Drones repeat exactly, record, export and vary like every other sound.
 65. (A) A drone is stereo with no room effect.
