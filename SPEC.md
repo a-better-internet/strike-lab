@@ -77,7 +77,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | Bamboo | 0.85 | 16 | 2.5e-06 | 9 | 0.43 s / 88 ms |
 | Ceramic | 1.15 | 5 | 5.0e-07 | 4 | 1.4 s / 0.39 s |
 | Ice | 0.65 | 10 | 1.5e-06 | 10 | 0.69 s / 0.15 s |
-| Stone | 0.80 | 28 | 1.5e-06 | 14 | 0.25 s / 0.11 s |
+| Stone | 0.80 | 28 | On top of the ringing object the bow adds a tick each time the hair grabs, rosin hiss while it slides, and a slow seeded wander of speed and pressure | The user heard the first version, with Hold bow, as too pure or electronic (24 December 2026): its overtones were 17 dB or more below the note and its level never moved | U, method P |
 | Rubber | 0.30 | 45 | 4.0e-05 | 8 | 0.15 s / 7 ms |
 
 ### 3.3 Play
@@ -233,7 +233,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
   - In that prototype the loudest partial was often a high mode. Decisions 27 and 28 are the answer.
   - What decides the regime is bow speed over sticking speed, and sticking speed rises with pressure: below about 1 it
     chokes, from 1 to 9 it sings, above that it squeals.
-  - Measured on a steel disc with Hold bow: 273.0 Hz throughout, 0.03 cents of drift, level constant to 0.1 dB from second 2 to 10.
+  - Measured on a steel disc with Hold bow: 273.0 Hz throughout, under 10 cents of drift from second 2 to 10, with the level wandering about 2 dB on purpose (decision 28).
   - Paired modes can cancel under the bow and grow unnoticed by it, so energy far above the bow's speed is bled off [P].
 - Roll: the strike pulse repeated inside one voice, with seeded variation per hit [P].
 - Energy is clamped per mode, and a non-finite value resets that voice [B, detail P].
@@ -340,7 +340,8 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 36. (A) Three regimes exist: *sings* (loudest partial is one of the 5 lowest modes), *squeals* (loudest is mode 10 or higher)
     and *chokes* (no partial sustains within 20 dB of the singing level).
 37. (A) Roll hits the set rate within 5% and uses one voice. A quick right-click rolls; a long one damps.
-38. (L) Bowing a steel disc gives a stable singing tone [B].
+38. (L) Bowing a steel disc gives a stable singing tone [B]. First version rejected by the user as too pure; second version awaits listening.
+54. (A) With Hold bow at the default setting, at least 4 of overtones 2 to 8 are within 20 dB of the note, and the level wanders by 0.8 to 4 dB.
 
 ### Every milestone
 39. (A) Every control works by keyboard, with a visible focus ring, label and at least 4.5:1 text contrast.
