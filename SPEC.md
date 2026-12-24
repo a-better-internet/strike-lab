@@ -187,6 +187,7 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 | 26 | Variations and presets are a second page of the right column; the record lane sits in the bottom strip | Sound controls already fill the column at 1440 x 900 | P |
 | 27 | The bow grips modes near one pitch most firmly: the lowest modes at normal speed, sliding up to about mode 15 when fast and light | Equal grip on all modes squeaked (5.3). This is a shaped model, not pure physics; L38 judges it | P |
 | 28 | On top of the ringing object the bow adds a tick each time the hair grabs, rosin hiss while it slides, and a slow seeded wander of speed and pressure | The user heard the first version, with Hold bow, as too pure or electronic (24 December 2026): its overtones were 17 dB or more below the note and its level never moved | U, method P |
+| 29 | The object is shaded with WebGL 2, on a canvas behind the marks | Real walls, bevels and moving highlights are not possible with 2D drawing. It is built into browsers, so nothing is added. On slow machines it draws fewer pixels while moving | P |
 
 ## 5. Audio engine
 
@@ -258,6 +259,11 @@ lowest mode at 220 Hz, and other materials multiply that by the pitch factor.
 - Audio starts on the first user gesture, and that first strike must be heard [P].
 
 ## 6. UI
+- **The object is drawn in 3D [U, 24 December 2026]:** a slab with side walls, bevelled edges, holes with depth, one lamp, highlights that suit
+  the material and a soft shadow. Tubes and bells are shaded round. At rest its face is exactly flat to the canvas, so drawing and scaling are unaffected.
+- **It tilts as it is played [U]:** a hit tips the struck side away by about 3 degrees (quick click) to 6.5 (hardest), and a soft spring settles it
+  in about 1.5 s. A scrape, bow, roll or damping finger leans it towards the contact. Pointers follow the tilted face, so you play the point you see [P].
+- The tilt itself never enters the sound. Reduced motion keeps the lighting and stops the movement. Without WebGL the object is drawn flat [P].
 - Left 60%: canvas with mode shapes and strike ripples. Bottom: waveform, mode spectrum, record lane [B].
 - Right column: material strip and morph, mallet hardness, damping finger size, mode count, room [B], plus tool
   selector, pressure and roll settings [P].
@@ -343,6 +349,13 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 37. (A) Roll hits the set rate within 5% and uses one voice. A quick right-click rolls; a long one damps.
 38. (L) Bowing a steel disc gives a stable singing tone [B]. First version rejected by the user as too pure; second version awaits listening.
 54. (A) With Hold bow at the default setting, at least 4 of overtones 2 to 8 are within 20 dB of the note, and the level, in 0.1 s steps, wanders by 0.8 to 4 dB.
+
+### 3D look
+55. (A) The object shows a side wall and uneven light; at rest its face is undistorted.
+56. (A) A hit tips the struck side away, 1.5 to 5 degrees for a quick click, more for a hard hit, never past 7, and it returns exactly to rest.
+57. (A) While it is tilted, the contact stays within 2.5 px of the pointer. Drawing is always on a flat object.
+58. (A) Reduced motion stops the tilt. Without WebGL, or if it fails, the object is drawn flat and still plays.
+59. (L) The depth, lighting and movement look right to the user.
 
 ### Every milestone
 39. (A) Every control works by keyboard, with a visible focus ring, label and at least 4.5:1 text contrast.

@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), path = require('path'), shots = proc
 let fails = 0; const check = (id, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'pass' : 'FAIL'}  ${id}  ${info}`); };
 const url = 'file://' + path.resolve(__dirname, '../index.html'), errs = [];
 const f = (a, d = 1) => a.map(v => v.toFixed(d)).join(' ');
-async function open(browser, o) { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, offline: true, ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.text()); }); await p.goto(url); return p; }
+async function open(browser, o) { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, offline: true, ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text())) errs.push(m.text()); }); await p.goto(url); return p; }
 
 async function sound(browser) {
   const page = await open(browser), R = await page.evaluate(async () => {

@@ -4,7 +4,7 @@ let fails = 0; const check = (id, ok, info = '') => { if (!ok) fails++; console.
 (async () => {
   const browser = await chromium.launch(), url = 'file://' + path.resolve(__dirname, '../index.html'), errs = [], tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strike-'));
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, offline: true, deviceScaleFactor: shots ? 2 : 1, acceptDownloads: true });
-  const listen = p => { p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.text()); }); };
+  const listen = p => { p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text())) errs.push(m.text()); }); };
   const page = await ctx.newPage(); listen(page); await page.goto(url); const shot = n => shots && page.screenshot({ path: `${shots}/${n}.png` });
   const spot = () => page.evaluate(() => { const r = document.getElementById('play').getBoundingClientRect(), b = strikeLab.box(); return { x: r.x + b.cx, y: r.y + b.cy }; });
   const idle = () => page.waitForFunction(() => strikeLab.rec.mode === 'idle' && !strikeLab.job, null, { timeout: 60000 }), text = id => page.textContent('#' + id);

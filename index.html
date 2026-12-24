@@ -48,6 +48,7 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 #undo:disabled,.btn:disabled{color:var(--edge);cursor:default;border-color:var(--line)}
 .pair{display:flex;flex-wrap:wrap;gap:20px}
 #stage{grid-area:stage;position:relative;background:var(--bench);min-height:0;overflow:hidden}
+#body{position:absolute;left:0;top:0;pointer-events:none}
 #play{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #play:focus-visible{outline-offset:-4px}
 #side[hidden],#side2[hidden],.btn[hidden],progress[hidden],.trim[hidden]{display:none}
@@ -147,6 +148,7 @@ input:disabled{opacity:.45}
     <button id="holdbow" class="btn" type="button" aria-pressed="false">Hold bow</button>
     <p id="status" role="status"></p>
   </div>
+  <canvas id="body" aria-hidden="true"></canvas>
   <canvas id="play" tabindex="0" role="application"
     aria-label="Playing surface. Arrow keys move the cursor. In Play, hold and release Enter to strike, or hold it to scrape, bow, damp or roll when that gesture is chosen. In Draw, Enter places a corner, and Enter on the first corner finishes. Escape cancels and silences."></canvas>
   <p class="keys">Keys: arrows, Enter, F to press harder, R to record, Escape to silence</p>
@@ -1092,7 +1094,7 @@ function wakeAudio() {
 }
 async function strike(x, y, force) {
   const n = { type: 'strike', st: { ...state }, x, y, force };
-  ripples.push({ x, y, force, t: performance.now() }); kick();
+  ripples.push({ x, y, force, t: performance.now() }); nudge(x, y, force); kick();
   if (audio.bank) { if (audio.ctx.state !== 'running') audio.ctx.resume(); audio.sentAt = audio.ctx.currentTime; audio.mainMs = performance.now() - audio.upAt; perform(n); }
   else { try { await wakeAudio(); } catch { return; } perform(n); }
   audio.active = 1; idle = 0; kick();
@@ -1226,7 +1228,7 @@ function box() { // object rectangle in canvas pixels
   return { cx, cy, s, x: cx - s * w / 2, y: cy - s * h / 2, w: s * w, h: s * h };
 }
 function toObject(px, py) {
-  const b = box(), x = (px - b.cx) / b.s, y = (py - b.cy) / b.s;
+  const b = box(), [x, y] = flat((px - b.cx) / b.s, (py - b.cy) / b.s);
   return solid(state.object, x, y) ? { x, y } : null;
 }
 function skin(g, id, x, y, w, h) { // one material's surface
@@ -1253,7 +1255,7 @@ function skin(g, id, x, y, w, h) { // one material's surface
 function texture(g, x, y, w, h) {
   skin(g, state.material, x, y, w, h);
   if (state.blend) { g.globalAlpha = state.blend; skin(g, state.materialB, x, y, w, h); g.globalAlpha = 1; }
-  if (state.object.kind === 'tube' || state.object.kind === 'bell') { // round bodies get a rounded shade
+  if (!lit() && (state.object.kind === 'tube' || state.object.kind === 'bell')) { // round bodies get a rounded shade
     const across = state.object.kind === 'tube' ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
     across.addColorStop(0, COL.shadow); across.addColorStop(0.35, 'transparent'); across.addColorStop(0.6, 'transparent'); across.addColorStop(1, COL.shadow);
     g.globalAlpha = 0.55; g.fillStyle = across; g.fillRect(x, y, w, h);
@@ -1262,7 +1264,7 @@ function texture(g, x, y, w, h) {
 }
 function layer(w, h, d) { const c = document.createElement('canvas'); c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); const g = c.getContext('2d'); g.scale(d, d); g.translate(w / 2, h / 2); return [c, g]; }
 function getSprite(b) { // the object's picture, redrawn only when something about it changes
-  const d = devicePixelRatio || 1, key = [state.object.id, state.material, state.blend, state.blend && state.materialB, b.s.toFixed(1), d].join();
+  const d = devicePixelRatio || 1, key = [state.object.id, state.material, state.blend, state.blend && state.materialB, b.s.toFixed(1), d, !!lit()].join();
   if (sprite && sprite.key === key) return sprite;
   const w = b.s + 8, [cut, cg] = layer(w, w, d), [skin, sg] = layer(w, w, d), [edge, eg] = layer(w, w, d);
   silhouette(cg, state.object, b.s);
@@ -1270,6 +1272,119 @@ function getSprite(b) { // the object's picture, redrawn only when something abo
   for (let a = 0; a < 8; a++) eg.drawImage(cut, -w / 2 + Math.cos(a * Math.PI / 4), -w / 2 + Math.sin(a * Math.PI / 4), w, w);
   eg.globalCompositeOperation = 'source-in'; eg.fillStyle = COL.edge; eg.fillRect(-w / 2, -w / 2, w, w);
   return sprite = { key, w, cut, skin, edge };
+}
+/* ===================== THE OBJECT IN 3D: lighting, thickness and tilt ===================== */
+// The object is a slab seen by a fixed eye. At rest its front face lies exactly in the canvas plane, so nothing is distorted.
+// Only the picture moves: the sound is made from the point on the face, never from the tilt.
+const EYE = [0.55, 1.15, 2.6], DEEP = 0.075, LEAN = 0.115; // in plate lengths; the most it tilts, about 6.5 degrees
+const tilt = { x: 0, y: 0, vx: 0, vy: 0, t: 0, U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1] };
+function aimTilt() { // the slab's own axes in space
+  const { x, y } = tilt, l = Math.hypot(x, y, 1), N = tilt.N = [x / l, y / l, 1 / l], m = Math.hypot(1, x), U = tilt.U = [1 / m, 0, -x / m];
+  tilt.V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]];
+}
+function nudge(x, y, force) { if (calm.matches || !lit()) return; const p = 0.5 + 0.6 * force; tilt.vx += x * 4.2 * p; tilt.vy += y * 4.2 * p; } // a hit pushes its side away
+function swayTilt(now) { // a soft spring; whatever is pressed on the object leans it
+  let gx = 0, gy = 0, on = false; const press = (x, y, a) => { gx += x * a; gy += y * a; on = true; };
+  if (calm.matches || !lit() || tool !== 'play') { const was = tilt.x || tilt.y; tilt.x = tilt.y = tilt.vx = tilt.vy = 0; tilt.t = now; if (was) aimTilt(); return false; }
+  for (const h of holds.values()) if (h.on) press(h.x, h.y, 0.12 + 0.14 * pressure(h.pen));
+  for (const f of fingers.values()) press(f.x, f.y, 0.16);
+  if (drone) press(drone.x + 0.12 * Math.sin(now / 900), drone.y + 0.1 * Math.sin(now / 1310), 0.2);
+  let dt = Math.min(0.1, Math.max(0, (now - tilt.t) / 1000)); tilt.t = now;
+  for (; dt > 0; dt -= 0.004) {
+    const h = Math.min(dt, 0.004); tilt.vx += ((gx - tilt.x) * 170 - tilt.vx * 7.5) * h; tilt.vy += ((gy - tilt.y) * 170 - tilt.vy * 7.5) * h; tilt.x += tilt.vx * h; tilt.y += tilt.vy * h;
+    const l = Math.hypot(tilt.x, tilt.y); if (l > LEAN) { tilt.x *= LEAN / l; tilt.y *= LEAN / l; tilt.vx *= 0.8; tilt.vy *= 0.8; }
+  }
+  if (!on && Math.hypot(tilt.x, tilt.y) < 3e-4 && Math.hypot(tilt.vx, tilt.vy) < 3e-3) { const was = tilt.x || tilt.y; tilt.x = tilt.y = tilt.vx = tilt.vy = 0; aimTilt(); return !!was; }
+  aimTilt(); return true;
+}
+function flat(x, y) { // canvas point, in object units from the centre, to the point of the front face under it
+  if (!tilt.x && !tilt.y) return [x, y];
+  const { U, V, N } = tilt, d = [x - EYE[0], y - EYE[1], -EYE[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], t = -dot(EYE, N) / dot(d, N), P = EYE.map((e, i) => e + d[i] * t);
+  return [dot(P, U), dot(P, V)];
+}
+function proj(x, y) { // and back
+  const { U, V } = tilt, P = [0, 1, 2].map(i => U[i] * x + V[i] * y), k = EYE[2] / (EYE[2] - P[2]); return [EYE[0] + (P[0] - EYE[0]) * k, EYE[1] + (P[1] - EYE[1]) * k];
+}
+const SPAN = 1.45, FINE = 400; // the distance map also covers the space around the object, for its shadow
+function depthMap(o) { // signed distance to the object's edge, positive inside: gives bevels, walls and their directions
+  const n = FINE * 2, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.translate(n / 2, n / 2); silhouette(g, o, n / SPAN);
+  const a = g.getImageData(0, 0, n, n).data, far = 1e9, f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  const line = () => { let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+    for (let q = 1; q < n; q++) { let s; do { const r = v[k]; s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; }
+    k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) ** 2 + f[v[k]]; } };
+  const dist = inside => { const e = new Float64Array(n * n); for (let i = 0; i < n * n; i++) e[i] = (a[i * 4 + 3] > 127) === inside ? 0 : far;
+    for (let x = 0; x < n; x++) { for (let y = 0; y < n; y++) f[y] = e[y * n + x]; line(); for (let y = 0; y < n; y++) e[y * n + x] = d[y]; }
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) f[x] = e[y * n + x]; line(); for (let x = 0; x < n; x++) e[y * n + x] = d[x]; } return e; };
+  const toOut = dist(false), toIn = dist(true); let m = new Float32Array(n * n); for (let i = 0; i < n * n; i++) { const s = Math.sqrt(toOut[i]) - Math.sqrt(toIn[i]); m[i] = (s > 0 ? s - 0.5 : s + 0.5) * SPAN / n; }
+  for (const step of [1, n, 1, n]) { const b = m.slice(); for (let i = 2 * step; i < n * n - 2 * step; i++) b[i] = (m[i - 2 * step] + m[i - step] + m[i] + m[i + step] + m[i + 2 * step]) / 5; m = b; } // smooths the pixel steps
+  const out = new Float32Array(FINE * FINE); for (let y = 0; y < FINE; y++) for (let x = 0; x < FINE; x++) { const i = 2 * y * n + 2 * x; out[y * FINE + x] = (m[i] + m[i + 1] + m[i + n] + m[i + n + 1]) / 4; }
+  return out;
+}
+const LOOKS = { metal: [1, 0.85, 1], clear: [0, 0.95, 0], wood: [0, 0.22, 0], ceramic: [0, 0.8, 0], stone: [0, 0.06, 0], rubber: [0, 0.2, 0] }; // metal, gloss, brushed
+const lookOf = id => LOOKS[id] || LOOKS[MATERIALS[id].look];
+const VERT = `#version 300 es
+in vec2 p; out vec2 q; uniform float span; void main() { q = p * span * .5; gl_Position = vec4(p.x, -p.y, 0., 1.); }`;
+const FRAG = `#version 300 es
+precision highp float; in vec2 q; out vec4 o;
+uniform sampler2D skin, paint, dist; uniform vec3 eye, U, V, N, look, shine, shade, edge; uniform vec2 body; uniform float deep, faint, px, field, painted, round;
+float D(vec2 p) { return texture(dist, p / ${SPAN} + .5).r; }
+vec2 G(vec2 p) { float e = .005; vec2 g = vec2(D(p + vec2(e, 0.)) - D(p - vec2(e, 0.)), D(p + vec2(0., e)) - D(p - vec2(0., e))); return g / max(length(g), 1e-4); }
+const vec3 LAMP = vec3(-.75, -1., 1.5), SEEN = vec3(0., 0., 2.6);
+vec3 light(vec3 base, vec3 n, vec3 P) { // one lamp, one soft window reflected in the surface
+  vec3 l = normalize(LAMP - P), v = normalize(SEEN - P), h = normalize(l + v), r = reflect(-v, n); float metal = look.x, gloss = look.y;
+  float d = max(dot(n, l), 0.), tight = mix(9., 70., gloss), hn = max(dot(n, h), 0.);
+  vec3 t = normalize(vec3(1., 0., 0.) - n * n.x), b = cross(n, t); float hx = dot(h, t), hy = dot(h, b), sheen = exp(-(hx * hx / .012 + hy * hy / .6)); // brushed lines smear the highlight across themselves
+  float spec = mix(pow(hn, tight), sheen * .55, look.z), band = r.x * .8 + r.y * .6 + .16, win = smoothstep(-.2, -.08, band) * (1. - smoothstep(.0, .1, band));
+  vec3 tint = mix(shine, base * 1.35, metal);
+  return base * (.46 + .66 * d) + tint * (spec * gloss * .5 + win * gloss * gloss * .15);
+}
+void main() {
+  vec3 dir = vec3(q, 0.) - eye; float k = dot(dir, N), t = -dot(eye, N) / k; vec3 P = eye + dir * t; vec2 p = vec2(dot(P, U), dot(P, V)); vec4 s = texture(skin, p / field + .5);
+  float a = s.a; vec3 c = vec3(0.);
+  if (a > 0.) {
+    float m = D(p), e = clamp(1. - m / .02, 0., 1.); vec2 g = G(p); vec3 n = vec3(-g * e * .8, 1.);
+    if (round > 1.5) n.x += 1.1 * p.x / body.x * abs(p.x / body.x); else if (round > .5) n.y += 1.5 * p.y / body.y;
+    n = normalize(n); c = light(s.rgb / a, normalize(U * n.x + V * n.y + N * n.z), P) * (1. - .16 * smoothstep(.0, .5, length(p - vec2(-.2, -.2))));
+    vec4 w = texture(paint, p / field + .5) * painted; c = c * (1. - w.a) + w.rgb;
+  }
+  vec3 sum = c * a; float seen = a;
+  if (seen < .995 && D(p) > -.09) for (int i = 1; i <= 14 && seen < .995; i++) { // the sides, slice by slice, also inside holes
+    float z = float(i) / 14.; vec3 Q = eye + dir * (t - deep * z / k); vec2 w = vec2(dot(Q, U), dot(Q, V)); float cov = smoothstep(-px, px, D(w)); if (cov <= 0.) continue;
+    vec2 g = G(w); vec4 b = texture(skin, (w + g * .02) / field + .5); vec3 col = b.a > .1 ? b.rgb / b.a : edge; col = mix(col, edge, .12);
+    float back = smoothstep(.7, 1., z); vec3 lit = light(col, normalize(U * -g.x + V * -g.y + N * .25), Q) * mix(.95, .5, z) + shine * .1 * back * look.y;
+    sum += (1. - seen) * cov * mix(lit, shade, .12); seen += (1. - seen) * cov;
+  }
+  vec3 F = eye + dir * (t - (deep + .12) / k); float fall = D(vec2(dot(F, U), dot(F, V)) + vec2(-.02, -.05)); // a soft shadow on the bench behind
+  fall = smoothstep(-.1, .05, fall); seen += (1. - seen) * fall * .6; o = vec4(min(sum, vec3(seen)), seen) * faint;
+}`;
+let gpu; // undefined until first used, null when this browser cannot do it
+function lit() {
+  if (gpu !== undefined) return gpu;
+  const c = $('body'), gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) return gpu = null;
+  const pr = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); return gpu = null; } gl.attachShader(pr, s); }
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return gpu = null; gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); const at = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const u = {}; for (const n of ['span', 'skin', 'paint', 'dist', 'eye', 'U', 'V', 'N', 'look', 'shine', 'shade', 'edge', 'body', 'deep', 'faint', 'px', 'field', 'painted', 'round']) u[n] = gl.getUniformLocation(pr, n);
+  const tex = ['skin', 'paint', 'dist'].map((n, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]); gl.uniform1i(u[n], i); return t; });
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), soft = info && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)); // no graphics chip: sound comes first
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); c.addEventListener('webglcontextlost', () => { gpu = null; sprite = null; c.hidden = true; kick(); }); // carry on with the flat picture
+  return gpu = { c, gl, u, tex, skin: null, shape: null, key: '', at: 0, drawn: 0, pace: 16, slow: soft ? 2 : 0 };
+}
+const rgb1 = n => { const h = COL[n].slice(1), f = h.length === 3 ? [...h].map(c => c + c).join('') : h; return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16) / 255); };
+const lookNow = () => { const a = lookOf(state.material), b = lookOf(state.materialB), m = state.blend || 0; return a.map((v, i) => v + (b[i] - v) * m); };
+function render3d(b, sp, paint, faint, moving) { // draws the slab on its own canvas, right behind the one the marks are drawn on
+  const { c, gl, u } = gpu, w = Math.round(b.s * SPAN), t = performance.now(), gap = t - gpu.at, quick = moving || !!paint; gpu.at = t;
+  if (quick && gap < 300 && gpu.slow < 2) { gpu.pace += (gap - gpu.pace) * 0.1; if (gpu.pace > 34) { gpu.slow++; gpu.pace = 16; } } // too slow for this computer: fewer pixels while it moves, sharp again at rest
+  const d = (devicePixelRatio || 1) * (quick ? [1, 0.6, 0.4][gpu.slow] : 1), n = Math.ceil(w * d), key = [sp.key, state.object.id, n, tilt.x, tilt.y, faint, lookNow(), play.offsetTop, b.cx, b.cy].join();
+  if (!paint && gpu.key === key || quick && gpu.slow === 2 && t - gpu.drawn < 30) return; gpu.drawn = t; gpu.key = paint ? '' : key; // nothing has changed since the last picture
+  const o = state.object, up = (i, src) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
+  if (c.width !== n) { c.width = c.height = n; c.style.width = c.style.height = w + 'px'; } const place = `translate(${play.offsetLeft + b.cx - w / 2}px,${play.offsetTop + b.cy - w / 2}px)`; if (c.style.transform !== place) c.style.transform = place; gl.viewport(0, 0, n, n);
+  if (gpu.skin !== sp.key) { gpu.skin = sp.key; up(0, sp.skin); }
+  if (gpu.shape !== o.id) { gpu.shape = o.id; gl.activeTexture(gl.TEXTURE2); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, FINE, FINE, 0, gl.RED, gl.FLOAT, depthMap(o)); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); }
+  if (paint) up(1, paint);
+  for (const k of ['U', 'V', 'N']) gl.uniform3fv(u[k], tilt[k]); gl.uniform3fv(u.eye, EYE); gl.uniform3fv(u.look, lookNow()); for (const [k, col] of [['shine', 'shine'], ['shade', 'shadow'], ['edge', 'edge']]) gl.uniform3fv(u[k], rgb1(col));
+  gl.uniform2f(u.body, o.w / 2, o.h / 2); gl.uniform1f(u.round, o.kind === 'tube' ? 1 : o.kind === 'bell' ? 2 : 0); gl.uniform1f(u.deep, DEEP * (o.kind === 'tube' || o.kind === 'bell' ? 0.5 : 1)); gl.uniform1f(u.px, 0.8 / b.s / d); gl.uniform1f(u.field, sp.w / b.s); gl.uniform1f(u.span, w / b.s); gl.uniform1f(u.faint, faint); gl.uniform1f(u.painted, paint ? 1 : 0);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 // Chladni-style picture of one mode: two hues for opposite phase, sand where the object stays still.
 const FIELD = 160;
@@ -1304,30 +1419,27 @@ function drawField(g, k, x, y, s, swing, alpha) { // swing: +1 one way, -1 the o
   g.globalAlpha = alpha; g.drawImage(c, x - s / 2, y - s / 2, s, s); g.globalAlpha = 1;
 }
 const SHOWN = 6, EACH = 750;
-function drawModes(g, b, now) {
+function drawModes(paint, g, b, now) { // paint: the object's surface, made only when needed. Returns what goes on top, or whether it is busy
   g.font = '14px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const chip = (t, x, y) => { const w = g.measureText(t).width + 20; g.fillStyle = COL.bench; g.fillRect(x - w / 2, y - 12, w, 24); g.fillStyle = COL.text; g.fillText(t, x, y); };
   if (working) return false;
-  if (picked >= 0 && modes[picked]) { drawField(g, picked, b.cx, b.cy, b.s, calm.matches ? 1 : Math.cos(now / 260), 0.95); return true; }
+  if (picked >= 0 && modes[picked]) { drawField(paint(), picked, 0, 0, b.s, calm.matches ? 1 : Math.cos(now / 260), 0.95); return true; }
   if (!show) return false;
   const t = Math.max(0, now - show.t), n = Math.min(SHOWN, modes.length);
-  if (calm.matches) { // stills
-    if (t > 8000) { show = null; return false; }
+  if (calm.matches) return t > 8000 ? (show = null, false) : () => { // stills
     const s = Math.min(110, play.clientWidth / n - 12); g.fillStyle = COL.bench; g.fillRect(0, barTop, play.clientWidth, s * Math.min(1, state.object.h + 0.1) + 44);
     for (let k = 0; k < n; k++) { const x = play.clientWidth * (k + 0.5) / n, h = s * Math.min(1, state.object.h + 0.1); drawField(g, k, x, barTop + 8 + h / 2, s, 1, 1); chip(hz(modes[k].f), x, barTop + 8 + h + 16); }
-    return true;
-  }
+  };
   const k = Math.floor(t / EACH); if (k >= n) { show = null; return false; }
-  const p = t / EACH - k; drawField(g, k, b.cx, b.cy, b.s, Math.cos(p * Math.PI * 2), Math.min(1, p * 8, (1 - p) * 8)); show.k = k;
-  chip(`Mode ${k + 1}, ${hz(modes[k].f)}`, b.cx, Math.max(barTop + 12, b.y - 22)); return true;
+  const p = t / EACH - k; drawField(paint(), k, 0, 0, b.s, Math.cos(p * Math.PI * 2), Math.min(1, p * 8, (1 - p) * 8)); show.k = k;
+  return () => chip(`Mode ${k + 1}, ${hz(modes[k].f)}`, b.cx, Math.max(barTop + 12, b.y - 22));
 }
 function drawStage(now) {
   const [g, W, H] = fit(play), b = box(), sp = getSprite(b), drawing = path && path.pts.length, half = sp.w / 2;
-  const put = c => g.drawImage(c, b.cx - half, b.cy - half, sp.w, sp.w);
-  g.globalAlpha = tool === 'outline' ? (drawing ? 0.15 : 0.35) : 1;
-  g.save(); g.shadowColor = COL.shadow; g.shadowBlur = 30; g.shadowOffsetY = 14; put(sp.edge); g.restore();
-  g.globalAlpha = tool === 'outline' ? (drawing ? 0.15 : 0.35) : 1; put(sp.skin); g.globalAlpha = 1;
-  let busy = !drawing && drawModes(g, b, now);
+  const moving = swayTilt(now), on = (x, y) => { const p = proj(x, y); return [b.cx + p[0] * b.s, b.cy + p[1] * b.s]; }; // a point of the face, on the canvas
+  let pg = null; const paint = () => { if (!pg) { const d = (devicePixelRatio || 1) * (lit() && gpu.slow ? 0.5 : 1), n = Math.ceil(sp.w * d), c = drawStage.c || (drawStage.c = document.createElement('canvas')); c.width = c.height = n; pg = c.getContext('2d'); pg.setTransform(d, 0, 0, d, sp.w * d / 2, sp.w * d / 2); } return pg; };
+  const put = c => paint().drawImage(c, -half, -half, sp.w, sp.w), top = !drawing && drawModes(paint, g, b, now);
+  let busy = !!top || moving;
   if (ripples.length) {
     const d = devicePixelRatio || 1, [c, cg] = layer(sp.w, sp.w, d);
     for (let i = ripples.length - 1; i >= 0; i--) {
@@ -1345,8 +1457,14 @@ function drawStage(now) {
     k.addColorStop(0, 'transparent'); k.addColorStop(0.5, COL.hot); k.addColorStop(1, 'transparent'); cg.globalAlpha = working ? 0.45 : 0.2; cg.fillStyle = k; cg.fillRect(-half, -half, sp.w, sp.w);
     cg.globalAlpha = 1; cg.globalCompositeOperation = 'destination-in'; cg.drawImage(sp.cut, -half, -half, sp.w, sp.w); put(c); busy = true;
   }
+  const see = tool === 'outline' ? (drawing ? 0.15 : 0.35) : 1; g.globalAlpha = see;
+  if (lit()) render3d(b, sp, pg && drawStage.c, see, moving);
+  else { // flat, for browsers without WebGL
+    const lay = c => g.drawImage(c, b.cx - half, b.cy - half, sp.w, sp.w); g.save(); g.shadowColor = COL.shadow; g.shadowBlur = 30; g.shadowOffsetY = 14; lay(sp.edge); g.restore(); g.globalAlpha = see; lay(sp.skin); g.globalAlpha = 1; if (pg) lay(drawStage.c);
+  }
+  g.globalAlpha = 1; if (typeof top === 'function') top();
   if (!drawing) { // dimension line
-    const dy = Math.min(H - 20, b.y + b.h + 34);
+    const dy = Math.min(H - 20, b.y + b.h + 36);
     g.strokeStyle = COL.edge; g.lineWidth = 1; g.beginPath(); g.moveTo(b.x, dy - 6); g.lineTo(b.x, dy + 6); g.moveTo(b.x + b.w, dy - 6); g.lineTo(b.x + b.w, dy + 6);
     g.moveTo(b.x, dy); g.lineTo(b.x + b.w, dy); g.stroke();
     g.font = '14px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1361,16 +1479,16 @@ function drawStage(now) {
     if (path.corners) for (const [i, p] of P.entries()) { g.fillStyle = i ? COL.text : COL.hot; g.beginPath(); g.arc(...p, i ? 4 : 8, 0, 7); g.fill(); }
   }
   if (cursor.show) {
-    const x = b.cx + cursor.x * b.s, y = b.cy + cursor.y * b.s;
+    const [x, y] = on(cursor.x, cursor.y);
     for (const [c, w] of [[COL.bench, 5], [COL.text, 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - 12, y); g.lineTo(x + 12, y); g.moveTo(x, y - 12); g.lineTo(x, y + 12); g.stroke(); }
   }
   for (let i = rolls.length - 1; i >= 0; i--) { // each hit of a roll makes a small ripple
     const q = rolls[i]; if (!q.h.on && now > q.end) { rolls.splice(i, 1); continue; }
-    if (now >= q.next) { ripples.push({ x: q.h.x, y: q.h.y, force: q.force * 0.5, t: now }); q.next = Math.max(q.next + Math.max(q.gap, 90), now); }
+    if (now >= q.next) { ripples.push({ x: q.h.x, y: q.h.y, force: q.force * 0.5, t: now }); nudge(q.h.x, q.h.y, q.force * 0.2); q.next = Math.max(q.next + Math.max(q.gap, 90), now); }
   }
-  if (drone) { const x = b.cx + drone.x * b.s, y = b.cy + drone.y * b.s, q = calm.matches ? 9 : 9 + 3 * Math.sin(now / 160); for (const [c, w] of [[COL.bench, 6], [COL.accent, 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); } }
+  if (drone) { const [x, y] = on(drone.x, drone.y), q = calm.matches ? 9 : 9 + 3 * Math.sin(now / 160); for (const [c, w] of [[COL.bench, 6], [COL.accent, 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); } }
   for (const finger of fingers.values()) { // the damping finger at its real size
-    const x = b.cx + finger.x * b.s, y = b.cy + finger.y * b.s, q = Math.max(6, state.finger / state.size * b.s);
+    const [x, y] = on(finger.x, finger.y), q = Math.max(6, state.finger / state.size * b.s);
     g.fillStyle = COL['phase-b']; g.globalAlpha = 0.35; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); g.globalAlpha = 1;
     for (const [c, w] of [[COL.bench, 5], [COL['phase-b'], 2.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); }
   }
@@ -1379,12 +1497,12 @@ function drawStage(now) {
       while (h.trail.length && now - h.trail[0].t > 350) h.trail.shift();
       for (const [c, extra] of [[COL.bench, 4], [COL.accent, 0]]) for (let i = 1; i < h.trail.length; i++) {
         const p = h.trail[i - 1], q = h.trail[i], a = 1 - (now - q.t) / 350; if (a <= 0) continue;
-        g.globalAlpha = calm.matches ? 0.6 : a; g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = 2 + 8 * q.v + extra; g.beginPath(); g.moveTo(b.cx + p.x * b.s, b.cy + p.y * b.s); g.lineTo(b.cx + q.x * b.s, b.cy + q.y * b.s); g.stroke();
+        g.globalAlpha = calm.matches ? 0.6 : a; g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = 2 + 8 * q.v + extra; g.beginPath(); g.moveTo(...on(p.x, p.y)); g.lineTo(...on(q.x, q.y)); g.stroke();
       }
-      g.globalAlpha = 1; g.fillStyle = COL.hot; g.beginPath(); g.arc(b.cx + h.x * b.s, b.cy + h.y * b.s, 5, 0, 7); g.fill(); continue;
+      g.globalAlpha = 1; g.fillStyle = COL.hot; g.beginPath(); g.arc(...on(h.x, h.y), 5, 0, 7); g.fill(); continue;
     }
     if (h.moved || h.act !== 'auto' && h.act !== 'strike') continue;
-    const x = b.cx + h.x * b.s, y = b.cy + h.y * b.s, f = forceFromHold(now - h.t);
+    const [x, y] = on(h.x, h.y), f = forceFromHold(now - h.t);
     for (const [c, w] of [[COL.bench, 7], [f >= 1 ? COL.hot : COL.accent, 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, 10 + 24 * f, 0, 7); g.stroke(); }
   }
   return busy;
@@ -1449,7 +1567,7 @@ function frame(now) {
   if (audio.bank && audio.active) send({ type: 'poll', model: idOf(state) });
   const busy = drawStage(now); drawSpec(); drawMeter(drawWave()); const rolling = drawLane();
   if (audio.active || peakHold > -90 || busy) idle = 0; else idle++;
-  if (holds.size || fingers.size || drone || rolls.length || ripples.length || rolling || idle < 20) kick();
+  if (holds.size || fingers.size || drone || rolls.length || ripples.length || tilt.x || tilt.y || tilt.vx || tilt.vy || rolling || idle < 20) kick();
 }
 function kick() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 
@@ -1509,7 +1627,7 @@ function damp(by, x, y) { // press the damping finger at an object point, or mov
 function sendDamp() { perform({ type: 'damp', st: { ...state }, points: [...fingers.values()] }); }
 function undamp(by) { if (by === undefined ? fingers.size : fingers.has(by)) { if (by === undefined) fingers.clear(); else fingers.delete(by); sendDamp(); kick(); } }
 function letGo(keepStrikes) { startPair(false); letGo.busy = true; for (const [k, h] of [...holds]) if (!(keepStrikes && !h.on && (h.act === 'auto' || h.act === 'strike'))) endHold(k); letGo.busy = false; undamp(); rights = null; }
-const point = at => { const b = box(); return [(at[0] - b.cx) / b.s, (at[1] - b.cy) / b.s]; };
+const point = at => { const b = box(); return flat((at[0] - b.cx) / b.s, (at[1] - b.cy) / b.s); };
 function rightButton(e, at) { // a second button never sends its own pointerdown: it shows up as a move with e.button set
   if (e.pointerType !== 'mouse') return; const down = !!(e.buttons & 2);
   if (down && e.button === 2 && !rights) rights = { t: e.timeStamp, at };
@@ -1919,7 +2037,7 @@ new ResizeObserver(measureBar).observe($('bar')); measureBar();
 new ResizeObserver(() => { idle = 0; kick(); }).observe(document.body);
 state.object = makeObject('plate', STARTERS.plate.outline, []).object; state.model = MODELS.plate; state.model.rev = `${state.object.id} true`; good = { object: state.object, size: 1, plate: true };
 readSliders(); setTool('play'); varText(); store(false); listPresets(); setRec('idle'); info('');
-window.strikeLab = { bowEvent, rollEvent, rec, get take() { return take; }, get lane() { return lane; }, get job() { return job; }, get playing() { return playing; }, vary, renderTake, nearestSolid, solid, wavFile, zipFile, cut, variation, jitter, toEvent, save: f => { save = f; }, get presets() { return presets; }, render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get fingers() { return fingers; }, get drone() { return drone; }, get rolls() { return rolls; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
+window.strikeLab = { depthMap, tilt, flat, proj, lit, nudge, bowEvent, rollEvent, rec, get take() { return take; }, get lane() { return lane; }, get job() { return job; }, get playing() { return playing; }, vary, renderTake, nearestSolid, solid, wavFile, zipFile, cut, variation, jitter, toEvent, save: f => { save = f; }, get presets() { return presets; }, render, renderEvents, scrapeEvent, moveEvent, dampEvent, contact, idOf, MATERIALS, get fingers() { return fingers; }, get drone() { return drone; }, get rolls() { return rolls; }, get holds() { return holds; }, state, audio, objectModes, plateModel, barModel, strikeEvent, box, MODELS, forceFromHold, // for tests
   STARTERS, analytic, makeObject, solveObject, useObject, field, unit, get show() { return show; }, get working() { return working; }, get refining() { return refining; }, breakSolver() { solveGrid = () => Promise.reject(new Error('test failure')); solveGrid.stop = () => {}; } };
 </script>
 </body>

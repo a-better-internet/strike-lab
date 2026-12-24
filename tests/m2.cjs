@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path'), shots = proc
 let fails = 0; const check = (id, ok, info = '') => { if (!ok) fails++; console.log(`${ok ? 'pass' : 'FAIL'}  ${id}  ${info}`); };
 (async () => {
   const browser = await chromium.launch(), url = 'file://' + path.resolve(__dirname, '../index.html'), errs = [];
-  const open = async o => { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, offline: true, ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.text()); }); await p.goto(url); return p; };
+  const open = async o => { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, offline: true, ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text())) errs.push(m.text()); }); await p.goto(url); return p; };
   const page = await open({ deviceScaleFactor: shots ? 2 : 1 }), shot = n => shots && page.screenshot({ path: `${shots}/${n}.png` });
   const R = await page.evaluate(async () => {
     const S = strikeLab, o = { solve: {} }, sq = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]], disc = S.STARTERS.disc.outline, circle = (x, y, r) => disc.map(p => [x + p[0] * 2 * r, y + p[1] * 2 * r]);

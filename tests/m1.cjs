@@ -10,7 +10,7 @@ const check = (id, ok, info) => { if (!ok) fails++; console.log(`${ok ? 'pass' :
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: shots ? 2 : 1, offline: true });
   const page = await ctx.newPage(), errs = [], reqs = [];
-  page.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.text()); });
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text())) errs.push(m.text()); });
   page.on('pageerror', e => errs.push(String(e)));
   page.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) reqs.push(r.url()); });
   const t0 = Date.now(); await page.goto('file://' + file); console.log('load ms', Date.now() - t0);
