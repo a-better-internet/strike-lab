@@ -2,7 +2,7 @@
 
 **Status: Approved by the user, 23 December 2026,** with one change: output is always stereo. Labels: **[U]** = asked for by the user.
 Progress: M1 to M5 built and reviewed. M2 was built early at the user's request, because drawing is critical to the instrument.
-Listening checks 9, 18 (drawn shapes accepted), 25, 33, 52 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
+Listening checks 18 (drawn shapes accepted), 25, 33, 52 and 59 (tilt accepted), the laptop timing check 48, the real touch and trackpad check 24 and opening exported files in an audio editor (32) are still open.
 Source: "Strike Lab" design brief, December 2026 ("the brief"). Rules: `CLAUDE.md`.
 
 Labels: **[B]** from the brief. **[P]** proposed here, where the brief is silent or needs a choice.
@@ -301,7 +301,7 @@ replace an L. Automated timing guards against regressions; criterion 48 checks i
 50. (A) No mode loses more than 3 dB when the channels are averaged to mono, relative to its stereo power.
 51. (A) Striking the left end leans left and the right end leans right by at least 1 dB each compared with the centre, at full width; a centre strike is balanced within 3 dB at every size.
 52. (L) The dry sound has a sense of space on headphones and on speakers.
-9. (L) A click produces a convincing glass, steel and wood hit, with strike position audible [B].
+9. (L) A click produces a convincing glass, steel and wood hit, with strike position audible [B]. Accepted by the user on 24 December 2026.
 
 ### M2 Draw
 42. (A) The 96 x 96 result swaps in for new strikes only; ringing sound continues without a jump.
